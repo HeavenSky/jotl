@@ -1,6 +1,6 @@
 // 文法与 toJson: 凤蝶编辑器文法的各种写法解析为与 toJson 同构的 fengdie JSON schema; 期望值取自凤蝶编辑器 0.0.8 的实际输出.
 import { describe, expect, it } from "vitest";
-import { parseFengdieJson } from "../../../src/migrate/index.js";
+import { migrateFengdie, parseFengdieJson } from "../../../src/migrate/index.js";
 import { FILE, codes, located } from "./helpers.js";
 
 function fengdieJson(source: string): unknown {
@@ -12,6 +12,17 @@ function fengdieJson(source: string): unknown {
 const str = (key: string, description: string) => ({ key, type: "string", description });
 
 describe("新增写法", () => {
+	it("两步转换都保留与原型访问器同名的字段", () => {
+		const source = "Object(根) { __proto__(标题): String }";
+		const parsed = fengdieJson(source) as { properties: object };
+		expect(Object.hasOwn(parsed.properties, "__proto__")).toBe(true);
+		const result = migrateFengdie(source, FILE);
+		expect(
+			Object.values(result.schema?.$defs ?? {}).some(
+				def => typeof def === "object" && Object.hasOwn(def.properties ?? {}, "__proto__")
+			)
+		).toBe(true);
+	});
 	it("Action, OpenAction(空体)与 Spm", () => {
 		expect(
 			fengdieJson(

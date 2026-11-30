@@ -16,7 +16,13 @@ import {
 	writeOutput,
 } from "../command.js";
 import { cliDiagnostic } from "../diagnostics.js";
-import { SCHEMA_VERSION_OPTION, parseJsonInput, readInput, upgradeJson } from "../inputs.js";
+import {
+	SCHEMA_VERSION_OPTION,
+	checkJsonNumbers,
+	parseJsonInput,
+	readInput,
+	upgradeJson,
+} from "../inputs.js";
 import { cliText } from "../messages.js";
 import { UsageError } from "../report.js";
 
@@ -42,6 +48,7 @@ export const migrateSchemaCommand: Command = {
 		const text = readInput(ctx, file);
 		if (text === undefined) return;
 		const detection = detectMigrateInput(text);
+		if (detection.json !== undefined && !checkJsonNumbers(ctx, file, detection.json)) return;
 		const kindLabel = cliText().migrateInputKinds[detection.kind as MigrateInputKind];
 		if (detection.kind !== "json-schema") {
 			const option = JSON_SCHEMA_ONLY.find(name => args.strings.has(name));

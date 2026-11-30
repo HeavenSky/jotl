@@ -694,6 +694,7 @@ class Converter {
 		}
 		const required: string[] = [];
 		const groups: XUiGroup[] = [];
+		const properties = new Map<string, JsonSchemaObject>();
 		for (const [key, child] of Object.entries(props)) {
 			const childPointer = appendPointer(appendPointer(pointer, "properties"), key);
 			if (!isRecord(child) || typeof child.type !== "string") {
@@ -704,7 +705,7 @@ class Converter {
 				this.state(child as unknown as FengdieJsonNode, childPointer, isRoot, node),
 				false
 			);
-			out.properties![key] = field.schema;
+			properties.set(key, field.schema);
 			if (field.required) required.push(key);
 			if (field.group !== undefined) {
 				const title = fengdieJsonGroupTitle(field.group);
@@ -714,7 +715,8 @@ class Converter {
 			}
 		}
 		// Jotl 编译空对象体 `{}` 时不写 properties.
-		if (Object.keys(out.properties!).length === 0) delete out.properties;
+		if (properties.size === 0) delete out.properties;
+		else out.properties = Object.fromEntries(properties);
 		if (required.length > 0) out.required = required;
 		// 决策 D2: 第一层 `group` 渲染为根对象的分组.
 		if (groups.length > 0) setUi(out, "groups", groups);

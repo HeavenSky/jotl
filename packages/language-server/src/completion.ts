@@ -250,11 +250,11 @@ function decoratorItems(
 
 function itemsFor(
 	context: CompletionContext,
-	text: string,
+	file: ReturnType<typeof parse>["value"],
 	options: LanguageServiceOptions,
 	range: Range
 ): CompletionItem[] {
-	const declared = () => declaredTypeNames(parse(text, COMPLETION_FILE).value);
+	const declared = () => declaredTypeNames(file);
 	switch (context.kind) {
 		case "none":
 			return [];
@@ -311,7 +311,7 @@ export function getCompletions(
 	const file = parse(text, COMPLETION_FILE).value;
 	return itemsFor(
 		site.context,
-		text,
+		file,
 		withFileWidgets(options, fileWidgetNames(file), fileWidgetSchemas(file)),
 		range
 	);

@@ -24,9 +24,9 @@ const FILE_START: Range = { start: { line: 0, character: 0 }, end: { line: 0, ch
 export function collectJotlDiagnostics(
 	text: string,
 	uri: string,
-	options: LanguageServiceOptions = {}
+	options: LanguageServiceOptions = {},
+	result = compile(text, uri, compileOptions(options))
 ): JotlDiagnostic[] {
-	const result = compile(text, uri, compileOptions(options));
 	const compiled = result.diagnostics;
 	const ast = result.value?.ast ?? parse(text, uri).value;
 	const widgets =

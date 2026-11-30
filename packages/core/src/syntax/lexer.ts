@@ -295,7 +295,8 @@ export function scanToken(text: string, offset: number): ScanResult {
 			NUMBER_TAIL_RE.lastIndex = end;
 			const tail = NUMBER_TAIL_RE.exec(text);
 			const raw = num[0];
-			if (tail || /Infinity|NaN/.test(raw)) {
+			const value = parseNumber(raw);
+			if (tail || !Number.isFinite(value)) {
 				if (tail) end += tail[0].length;
 				problems.push({
 					code: "JOTL1023",
@@ -303,19 +304,11 @@ export function scanToken(text: string, offset: number): ScanResult {
 					end,
 					params: { text: text.slice(i, end) },
 				});
-				const fallback = parseNumber(raw);
 				return done(
-					makeToken(
-						"number",
-						text,
-						i,
-						end,
-						newline,
-						Number.isFinite(fallback) ? fallback : 0
-					)
+					makeToken("number", text, i, end, newline, Number.isFinite(value) ? value : 0)
 				);
 			}
-			return done(makeToken("number", text, i, end, newline, parseNumber(raw)));
+			return done(makeToken("number", text, i, end, newline, value));
 		}
 		IDENT_RE.lastIndex = i;
 		const ident = IDENT_RE.exec(text);

@@ -132,6 +132,7 @@ export class FormStore {
 	#initial: unknown;
 	#options: StoreOptions;
 	#listeners = new Set<() => void>();
+	#pendingEdits = new Set<{ path: JsonPointer; current: boolean }>();
 	#tokenCache = new Map<JsonPointer, string[] | undefined>();
 	#nextKey = 0;
 	#itemKeys = new Map<JsonPointer, string[]>();
@@ -169,6 +170,26 @@ export class FormStore {
 		for (const listener of Array.from(this.#listeners)) listener();
 	}
 
+	trackEdit(path: JsonPointer): { isCurrent(): boolean; release(): void } {
+		const edit = { path, current: true };
+		this.#pendingEdits.add(edit);
+		return { isCurrent: () => edit.current, release: () => this.#pendingEdits.delete(edit) };
+	}
+
+	#invalidateEdits(path?: JsonPointer): void {
+		for (const edit of this.#pendingEdits) {
+			if (
+				path === undefined ||
+				edit.path === path ||
+				edit.path.startsWith(`${path}/`) ||
+				path.startsWith(`${edit.path}/`)
+			) {
+				edit.current = false;
+				this.#pendingEdits.delete(edit);
+			}
+		}
+	}
+
 	#tokens(path: JsonPointer): string[] | undefined {
 		if (!this.#tokenCache.has(path)) this.#tokenCache.set(path, tryParsePointer(path));
 		return this.#tokenCache.get(path);
@@ -201,6 +222,7 @@ export class FormStore {
 	}
 
 	#commit(next: unknown, touched: JsonPointer | undefined): void {
+		this.#invalidateEdits(touched);
 		this.#value = next;
 		if (touched !== undefined) this.#touch(touched);
 		if (this.#options.validateOn === "change" || this.#validated) this.#runValidation();
@@ -223,7 +245,10 @@ export class FormStore {
 	 */
 	replace(value: unknown): void {
 		if (value === this.#value) return;
-		if (!jsonEqual(value, this.#value)) this.#branchCache.clear();
+		if (!jsonEqual(value, this.#value)) {
+			this.#branchCache.clear();
+			this.#invalidateEdits();
+		}
 		this.#value = value;
 		this.#selections.clear();
 		if (this.#validated) this.#runValidation();
@@ -232,7 +257,10 @@ export class FormStore {
 
 	/** 实例 API 的 setValues: 同 replace, 并通知 onChange. */
 	setValues(value: unknown): void {
-		this.replace(value);
+		const hadPendingEdits = this.#pendingEdits.size > 0;
+		this.#invalidateEdits();
+		if (value !== this.#value) this.replace(value);
+		else if (hadPendingEdits) this.#notify();
 		this.onChange?.(value);
 	}
 
@@ -256,6 +284,7 @@ export class FormStore {
 	}
 
 	#resetState(initial: unknown): void {
+		this.#invalidateEdits();
 		this.#initial = initial;
 		this.#value = initial;
 		this.#selections.clear();

@@ -25,11 +25,27 @@ function formatData(value: unknown): string {
 	return value === undefined ? "undefined" : JSON.stringify(value, null, 2);
 }
 
-/** 演示用: 上传只在本地生成 blob URL 预览, 不发网络请求; 富文本用 @jotl/form 自带的最小编辑器. */
-const ADAPTERS: ReactAdapters = {
-	upload: async file => URL.createObjectURL(file as Blob),
-	richText: richTextEditor,
-};
+function collectBlobUrls(value: unknown, urls: Set<string>): void {
+	if (typeof value === "string" && value.startsWith("blob:")) urls.add(value);
+	else if (typeof value === "object" && value !== null)
+		for (const child of Object.values(value)) collectBlobUrls(child, urls);
+}
+
+function revokeUnused(
+	owned: Map<string, ReturnType<typeof setTimeout> | undefined>,
+	data: unknown,
+	submitted: unknown
+): void {
+	if (owned.size === 0) return;
+	const used = new Set<string>();
+	collectBlobUrls(data, used);
+	collectBlobUrls(submitted, used);
+	for (const [url, pending] of owned) {
+		if (pending !== undefined || used.has(url)) continue;
+		URL.revokeObjectURL(url);
+		owned.delete(url);
+	}
+}
 
 type Layout = "nested" | "flat";
 type InitialData = "defaults" | "mock";
@@ -45,10 +61,47 @@ export function FormPreview({ schema, locale, registry, onDegrade }: FormPreview
 	const [submitted, setSubmitted] = useState<{ value: unknown } | undefined>(undefined);
 	const [layout, setLayout] = useState<Layout>("nested");
 	const [initialData, setInitialData] = useState<InitialData>("defaults");
+	const owned = useRef(new Map<string, ReturnType<typeof setTimeout> | undefined>());
+	const lastSubmission = useRef<unknown>(undefined);
+	const adapters = useMemo<ReactAdapters>(
+		() => ({
+			richText: richTextEditor,
+			upload: async file => {
+				const url = URL.createObjectURL(file as Blob);
+				// 下一轮任务再回收, 给表单机会同步接收上传结果或作废旧请求.
+				owned.current.set(
+					url,
+					setTimeout(() => {
+						owned.current.set(url, undefined);
+						revokeUnused(
+							owned.current,
+							form.current?.getValues(),
+							lastSubmission.current
+						);
+					}, 0)
+				);
+				return url;
+			},
+		}),
+		[]
+	);
 
 	useEffect(() => {
 		if (form.current !== null) setData(form.current.getValues());
 	}, [initialData]);
+	useEffect(() => {
+		revokeUnused(owned.current, form.current?.getValues(), lastSubmission.current);
+	}, [data, submitted]);
+	useEffect(() => {
+		const urls = owned.current;
+		return () => {
+			for (const [url, pending] of urls) {
+				clearTimeout(pending);
+				URL.revokeObjectURL(url);
+			}
+			urls.clear();
+		};
+	}, []);
 
 	return (
 		<div className="pg-form-preview">
@@ -91,13 +144,16 @@ export function FormPreview({ schema, locale, registry, onDegrade }: FormPreview
 					locale={locale}
 					{...(registry === undefined ? {} : { registry })}
 					schemaModules={schemaModules}
-					adapters={ADAPTERS}
+					adapters={adapters}
 					nested={layout === "nested"}
 					collapsible={layout === "flat"}
 					initialData={initialData}
 					onChange={setData}
 					onDegrade={onDegrade}
-					onSubmit={value => setSubmitted({ value })}
+					onSubmit={value => {
+						lastSubmission.current = value;
+						setSubmitted({ value });
+					}}
 				/>
 			</div>
 			<section className="pg-form-data" aria-label={COPY.output.formData}>

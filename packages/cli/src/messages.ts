@@ -32,6 +32,7 @@ export interface CliText {
 	validateFailed: string;
 	jsonUnexpectedChar: string;
 	jsonUnexpectedEnd: string;
+	jsonNonFiniteNumber: string;
 	dataLocation: string;
 	internalErrorHint: string;
 	fsReasons: Readonly<Record<string, string>>;
@@ -47,6 +48,7 @@ const TEXT: Readonly<Record<Locale, CliText>> = {
 		validateFailed: "{file}: 未通过",
 		jsonUnexpectedChar: "意外的字符 `{char}`",
 		jsonUnexpectedEnd: "意外的文件结尾",
+		jsonNonFiniteNumber: "数值超出可表示的有限范围",
 		dataLocation: "数据所在位置",
 		internalErrorHint: "这是 jotl 的缺陷, 请附上以上输出报告问题",
 		fsReasons: {
@@ -73,6 +75,7 @@ const TEXT: Readonly<Record<Locale, CliText>> = {
 		validateFailed: "{file}: failed",
 		jsonUnexpectedChar: "unexpected character `{char}`",
 		jsonUnexpectedEnd: "unexpected end of file",
+		jsonNonFiniteNumber: "number is outside the finite range",
 		dataLocation: "location in the data file",
 		internalErrorHint: "This is a bug in jotl; please report it with the output above",
 		fsReasons: {
@@ -119,7 +122,7 @@ const GLOBAL_HELP: Readonly<Record<Locale, string>> = {
                      以 zh 开头为中文, 其余(含 C 与 POSIX)为英文, 都为空时为英文
 
 读取文件的参数可写 \`-\` 从 stdin 读入; 同一命令中只能有一个参数写 \`-\`.
-check, defaults, validate 的 schema 从 stdin 读入时按内容判断格式: 以左花括号或左方括号开头为 JSON Schema, 否则为 Jotl.
+check, defaults, validate 的 schema 从 stdin 读入时按内容判断格式: 整份内容为 true 或 false, 或以左花括号或左方括号开头时为 JSON Schema, 其余为 Jotl.
 convert 从 stdin 读入且不写 --from 时还识别 TS: 去掉开头注释后以 export, interface, type 等声明关键字开头为 TS, 以 < 或大驼峰类型名开头为 Jotl, 都不是时要求 --from.
 诊断输出到 stderr, 格式为 \`文件:行:列 代码 级别: 消息\`, 无源码位置时为 \`文件#/JSON Pointer 代码 级别: 消息\`.
 编译 Jotl 输入的命令(compile, convert, check, validate, defaults)从源文件所在目录向上查找最近的 jotl.config.json(stdin 输入从当前目录开始),
@@ -147,7 +150,7 @@ Global options:
                      (including C and POSIX) selects English, and English is used when all are empty
 
 Arguments that read a file accept \`-\` to read from stdin; at most one argument per command may be \`-\`.
-When check, defaults or validate read the schema from stdin, the format is detected by content: JSON Schema if it starts with an opening brace or bracket, otherwise Jotl.
+When check, defaults or validate read the schema from stdin, standalone true or false or input starting with an opening brace or bracket is JSON Schema. Other input is Jotl.
 When convert reads from stdin without --from, TS is also detected: after leading comments, a declaration keyword such as export, interface or type means TS,
 \`<\` or an UpperCamelCase type name means Jotl; otherwise --from is required.
 Diagnostics are written to stderr as \`file:line:column code severity: message\`, or \`file#/JSON Pointer code severity: message\` without a source position.
@@ -163,11 +166,11 @@ export function globalHelp(): string {
 }
 
 const SCHEMA_INPUT_NOTE_ZH = `schema 输入按扩展名判断格式: .jotl 为 Jotl, .json 为 JSON Schema, .ts / .d.ts 为 TS 声明;
-写 \`-\` 时从 stdin 读入, 按内容判断: 去掉空白后以左花括号或左方括号开头为 JSON Schema, 否则为 Jotl.
+写 \`-\` 时从 stdin 读入. 整份内容为 true 或 false, 或以左花括号或左方括号开头时为 JSON Schema, 其余为 Jotl.
 JSON Schema 输入先升级到 2020-12; 未声明 $schema 且无法推断版本时按 2020-12 处理.`;
 
 const SCHEMA_INPUT_NOTE_EN = `The schema input format is detected by extension: .jotl is Jotl, .json is JSON Schema, .ts / .d.ts is TS declarations;
-\`-\` reads from stdin and detects by content: JSON Schema if the first non-blank character is an opening brace or bracket, otherwise Jotl.
+\`-\` reads from stdin. Standalone true or false or input starting with an opening brace or bracket is JSON Schema. Other input is Jotl.
 JSON Schema input is upgraded to 2020-12 first; without $schema and when the version cannot be inferred, it is treated as 2020-12.`;
 
 const COMMAND_HELP_ZH: Readonly<Record<CommandName, string>> = {
@@ -212,7 +215,7 @@ ${SCHEMA_INPUT_NOTE_ZH}
 	check: `用法: jotl check <file...> [--schema-version <版本>] [--config <file> | --no-config]
 
 只报告诊断, 不输出结果: .jotl 报告编译诊断; .json 报告升级到 2020-12 时的警告与错误, 以及 schema 能否用于校验; .ts / .d.ts 报告转换诊断.
-文件写 \`-\` 时从 stdin 读入, 按内容判断格式: 去掉空白后以左花括号或左方括号开头为 JSON Schema, 否则为 Jotl; \`-\` 只能出现一次.
+文件写 \`-\` 时从 stdin 读入. 整份内容为 true 或 false, 或以左花括号或左方括号开头时为 JSON Schema, 其余为 Jotl. \`-\` 只能出现一次.
 
 选项:
   --schema-version <版本>  JSON Schema 输入未声明 $schema 时采用的版本
@@ -342,8 +345,8 @@ Examples:
 
 Report diagnostics only, without output: .jotl reports compile diagnostics; .json reports warnings and errors from upgrading
 to 2020-12 and whether the schema can be used for validation; .ts / .d.ts reports conversion diagnostics.
-A file written as \`-\` is read from stdin and detected by content: JSON Schema if the first non-blank character is an opening brace or bracket,
-otherwise Jotl; \`-\` may appear only once.
+A file written as \`-\` is read from stdin. Standalone true or false or input starting with an opening brace or bracket is JSON Schema.
+Other input is Jotl. \`-\` may appear only once.
 
 Options:
   --schema-version <version>  Version for JSON Schema input that does not declare $schema

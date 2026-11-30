@@ -21,8 +21,11 @@ import ts from "typescript";
 import { tsDiagnostic, type TsDiagnosticCode } from "./diagnostics.js";
 import { parseJsDoc, type JsDocComment, type JsDocTag } from "./jsdoc.js";
 import {
+	ADDITIONAL_PROPERTIES_TAG,
 	DEPRECATED_DEFAULT_TEXTS,
 	EXTENSION_TEXT_TAGS,
+	GENERATED_HEADER,
+	GENERATED_HEADER_EN,
 	IGNORED_TSDOC_TAGS,
 	NUMERIC_KEYWORDS,
 	TAG_ALIASES,
@@ -99,13 +102,17 @@ class Converter {
 		widgets?: Record<string, XUiWidgetModule>;
 	} = {};
 	private documentLevel = false;
+	private readonly generated: boolean;
 	/** `import { tags } from "typia"` 导入的标识符. */
 	readonly typiaNames = new Set<string>();
 
 	constructor(
 		private readonly file: ts.SourceFile,
 		private readonly fileName: string
-	) {}
+	) {
+		const header = file.text.split(/\r?\n/, 1)[0]?.trim();
+		this.generated = header === GENERATED_HEADER || header === GENERATED_HEADER_EN;
+	}
 
 	range(start: number, end: number): SourceRange {
 		const position = (offset: number) => {
@@ -163,20 +170,9 @@ class Converter {
 	}
 
 	convertMembers(members: ts.NodeArray<ts.TypeElement>): JsonSchemaObject {
-		const properties: Record<string, JsonSchemaObject> = {};
+		const properties = new Map<string, JsonSchemaObject>();
 		const required: string[] = [];
 		let additional: JsonSchemaObject | undefined;
-		const propertyTypes = new Set([
-			"undefined",
-			...members.flatMap(m =>
-				ts.isPropertySignature(m) && m.type !== undefined
-					? [
-							...flattenUnion(m.type),
-							...(ts.isUnionTypeNode(m.type) ? m.type.types : []),
-						].map(t => this.bareText(t))
-					: []
-			),
-		]);
 		for (const member of members) {
 			if (ts.isPropertySignature(member)) {
 				const name = this.propertyName(member.name);
@@ -184,7 +180,7 @@ class Converter {
 				let schema = member.type === undefined ? {} : this.convertType(member.type);
 				if (member.modifiers?.some(m => m.kind === ts.SyntaxKind.ReadonlyKeyword))
 					schema = { ...schema, readOnly: true };
-				properties[name] = this.applyDoc(schema, this.docOf(member));
+				properties.set(name, this.applyDoc(schema, this.docOf(member)));
 				if (member.questionToken === undefined && !required.includes(name))
 					required.push(name);
 			} else if (ts.isIndexSignatureDeclaration(member)) {
@@ -193,9 +189,12 @@ class Converter {
 					this.report("JOTL2106", member, { kind: this.snippet(member) });
 					continue;
 				}
+				const doc = this.docOf(member);
+				const marker = doc?.tags.find(tag => tag.name === ADDITIONAL_PROPERTIES_TAG);
+				const type = this.indexValueType(member.type, marker, members);
 				additional = this.applyDoc(
-					this.convertType(this.indexValueType(member.type, propertyTypes)),
-					this.docOf(member)
+					this.convertType(type),
+					doc && { ...doc, tags: doc.tags.filter(tag => tag !== marker) }
 				);
 			} else if (
 				ts.isMethodSignature(member) ||
@@ -208,26 +207,39 @@ class Converter {
 			}
 		}
 		const schema: JsonSchemaObject = { type: "object" };
-		if (Object.keys(properties).length > 0) schema.properties = properties;
+		if (properties.size > 0) schema.properties = Object.fromEntries(properties);
 		if (required.length > 0) schema.required = required;
 		if (additional !== undefined) schema.additionalProperties = additional;
 		return schema;
 	}
 
-	private bareText(node: ts.TypeNode): string {
-		return (ts.isParenthesizedTypeNode(node) ? node.type : node).getText(this.file);
-	}
-
-	/** schemaToTs 写的 `(额外类型) | 属性类型...` 只取括号中的额外类型. */
-	private indexValueType(node: ts.TypeNode, propertyTypes: ReadonlySet<string>): ts.TypeNode {
-		if (!ts.isUnionTypeNode(node) || node.types.length < 2) return node;
-		const [head, ...rest] = node.types as unknown as [ts.TypeNode, ...ts.TypeNode[]];
-		if (
-			!ts.isParenthesizedTypeNode(head) ||
-			!rest.every(t => propertyTypes.has(this.bareText(t)))
-		)
+	private indexValueType(
+		node: ts.TypeNode,
+		marker: JsDocTag | undefined,
+		members: ts.NodeArray<ts.TypeElement>
+	): ts.TypeNode {
+		if (marker === undefined && !this.generated) return node;
+		const types = ts.isUnionTypeNode(node) ? node.types : [];
+		const [head, ...rest] = types;
+		if (head === undefined || !ts.isParenthesizedTypeNode(head)) {
+			if (marker !== undefined)
+				this.invalid(
+					marker,
+					l10n("首项带括号的联合类型", "a union with a parenthesized first member")
+				);
 			return node;
-		return head.type;
+		}
+		if (marker !== undefined) return head.type;
+		const bareText = (type: ts.TypeNode) =>
+			(ts.isParenthesizedTypeNode(type) ? type.type : type).getText(this.file);
+		const propertyTypes = new Set(["undefined"]);
+		for (const member of members) {
+			if (!ts.isPropertySignature(member) || member.type === undefined) continue;
+			for (const type of flattenUnion(member.type)) propertyTypes.add(bareText(type));
+			if (ts.isUnionTypeNode(member.type))
+				for (const type of member.type.types) propertyTypes.add(bareText(type));
+		}
+		return rest.every(type => propertyTypes.has(bareText(type))) ? head.type : node;
 	}
 
 	private propertyName(name: ts.PropertyName): string | undefined {
@@ -310,25 +322,35 @@ class Converter {
 			case ts.SyntaxKind.NoSubstitutionTemplateLiteral:
 				return (literal as ts.StringLiteral).text;
 			case ts.SyntaxKind.NumericLiteral:
-				return Number((literal as ts.NumericLiteral).text);
+				return this.numericLiteral(node, Number((literal as ts.NumericLiteral).text));
 			default:
 				break;
 		}
 		if (ts.isPrefixUnaryExpression(literal) && ts.isNumericLiteral(literal.operand)) {
 			const value = Number(literal.operand.text);
-			if (literal.operator === ts.SyntaxKind.MinusToken) return -value;
-			if (literal.operator === ts.SyntaxKind.PlusToken) return value;
+			if (literal.operator === ts.SyntaxKind.MinusToken)
+				return this.numericLiteral(node, -value);
+			if (literal.operator === ts.SyntaxKind.PlusToken)
+				return this.numericLiteral(node, value);
 		}
 		this.report("JOTL2106", node, { kind: this.snippet(node) });
 		return undefined;
 	}
 
+	private numericLiteral(node: ts.Node, value: number): number {
+		if (!Number.isFinite(value)) this.report("JOTL2119", node);
+		return value;
+	}
+
 	private convertTuple(node: ts.TupleTypeNode): JsonSchemaObject {
 		const prefixItems: JsonSchemaObject[] = [];
+		let minItems = 0;
 		let items: JsonSchemaObject | false = false;
 		node.elements.forEach((element, i) => {
 			const last = i === node.elements.length - 1;
 			const inner = ts.isNamedTupleMember(element) ? element : undefined;
+			const optional = ts.isOptionalTypeNode(element) || inner?.questionToken !== undefined;
+			const type = ts.isOptionalTypeNode(element) ? element.type : (inner?.type ?? element);
 			const rest = ts.isRestTypeNode(element)
 				? element.type
 				: inner?.dotDotDotToken
@@ -336,22 +358,24 @@ class Converter {
 					: undefined;
 			if (rest !== undefined && last && ts.isArrayTypeNode(rest)) {
 				items = this.convertType(rest.elementType);
-			} else if (
-				rest !== undefined ||
-				ts.isOptionalTypeNode(element) ||
-				inner?.questionToken
-			) {
+			} else if (rest !== undefined) {
 				this.report("JOTL2106", element, { kind: this.snippet(element) });
 			} else {
 				// 具名成员的名字还原为该位置的 title; 剩余元素的名字不对应关键字, 不读回.
 				prefixItems.push(
 					inner
-						? { title: inner.name.text, ...this.convertType(inner.type) }
-						: this.convertType(element)
+						? { title: inner.name.text, ...this.convertType(type) }
+						: this.convertType(type)
 				);
+				if (!optional) minItems = prefixItems.length;
 			}
 		});
-		return { type: "array", prefixItems, items };
+		return {
+			type: "array",
+			...(prefixItems.length === 0 ? {} : { prefixItems }),
+			items,
+			...(minItems === 0 ? {} : { minItems }),
+		};
 	}
 
 	private convertReference(node: ts.TypeReferenceNode): JsonSchemaObject {
@@ -522,15 +546,16 @@ class Converter {
 	}
 
 	private mergeLiterals(literals: readonly ts.TypeLiteralNode[]): JsonSchemaObject {
-		const properties: Record<string, JsonSchemaObject> = {};
+		const properties = new Map<string, JsonSchemaObject>();
 		const required: string[] = [];
 		for (const literal of literals) {
 			const part = this.convertMembers(literal.members);
-			Object.assign(properties, part.properties);
+			for (const [key, property] of Object.entries(part.properties ?? {}))
+				properties.set(key, property as JsonSchemaObject);
 			required.push(...(part.required ?? []));
 		}
 		const schema: JsonSchemaObject = { type: "object" };
-		if (Object.keys(properties).length > 0) schema.properties = properties;
+		if (properties.size > 0) schema.properties = Object.fromEntries(properties);
 		if (required.length > 0) schema.required = required;
 		return schema;
 	}
@@ -708,6 +733,13 @@ class Converter {
 		return decoded.text;
 	}
 
+	private tagJson(tag: JsDocTag): DecodedJson {
+		const decoded =
+			tag.name.toLowerCase() === "example" ? decodeExample(tag.text) : decodeJson(tag.text);
+		if (decoded.ok && decoded.nonFinite) this.report("JOTL2119", tag);
+		return decoded;
+	}
+
 	private invalid(tag: JsDocTag, expected: string): void {
 		this.report("JOTL2116", tag, { tag: tag.name, expected });
 	}
@@ -729,7 +761,7 @@ class Converter {
 			return;
 		}
 		if ((NUMERIC_KEYWORDS as readonly string[]).includes(name)) {
-			const value = decodeJson(tag.text);
+			const value = this.tagJson(tag);
 			if (value.ok && typeof value.value === "number") schema[name] = value.value;
 			else this.invalid(tag, l10n("数字", "a number"));
 			return;
@@ -745,16 +777,13 @@ class Converter {
 				schema.pattern = decodePattern(tag.text);
 				return;
 			case "defaultValue":
-				schema.default = this.json(tag, decodeJson(tag.text));
+				schema.default = this.json(tag, this.tagJson(tag));
 				return;
 			case "example":
-				schema.examples = [
-					...(schema.examples ?? []),
-					this.json(tag, decodeExample(tag.text)),
-				];
+				schema.examples = [...(schema.examples ?? []), this.json(tag, this.tagJson(tag))];
 				return;
 			case "examples": {
-				const value = decodeJson(tag.text);
+				const value = this.tagJson(tag);
 				if (value.ok && Array.isArray(value.value))
 					schema.examples = [...(schema.examples ?? []), ...value.value];
 				else this.invalid(tag, l10n("JSON 数组", "a JSON array"));
@@ -776,7 +805,7 @@ class Converter {
 					schema.uniqueItems = true;
 					return;
 				}
-				const value = decodeJson(tag.text);
+				const value = this.tagJson(tag);
 				if (value.ok && typeof value.value === "boolean") schema.uniqueItems = value.value;
 				else this.invalid(tag, l10n("布尔值", "a boolean"));
 				return;
@@ -785,7 +814,7 @@ class Converter {
 				this.applyAsType(schema, tag);
 				return;
 			case "ui": {
-				const value = decodeJson(tag.text);
+				const value = this.tagJson(tag);
 				if (value.ok && isSchemaObject(value.value))
 					schema["x-ui"] = { ...schema["x-ui"], ...value.value };
 				else this.invalid(tag, l10n("JSON 对象", "a JSON object"));
@@ -805,7 +834,7 @@ class Converter {
 				this.applyEnumLabels(schema, tag, "description");
 				return;
 			case "branchTitles": {
-				const value = decodeJson(tag.text);
+				const value = this.tagJson(tag);
 				const target = nullableUnionTarget(schema) ?? schema;
 				const branches = Array.isArray(target.oneOf) ? target.oneOf : target.anyOf;
 				if (
@@ -850,7 +879,7 @@ class Converter {
 				return;
 			}
 			case "decimalRange": {
-				const value = decodeJson(tag.text);
+				const value = this.tagJson(tag);
 				const target =
 					value.ok && isDecimalRange(value.value) ? valueObjectTarget(schema) : undefined;
 				if (!value.ok || !isDecimalRange(value.value))
@@ -874,7 +903,7 @@ class Converter {
 					this.report("JOTL2115", tag, { tag: tag.name });
 					return;
 				}
-				const value = decodeJson(tag.text);
+				const value = this.tagJson(tag);
 				if (value.ok && Array.isArray(value.value))
 					this.document.rules = value.value as UiRule[];
 				else this.invalid(tag, l10n("JSON 数组", "a JSON array"));
@@ -885,14 +914,14 @@ class Converter {
 					this.report("JOTL2115", tag, { tag: tag.name });
 					return;
 				}
-				const value = decodeJson(tag.text);
+				const value = this.tagJson(tag);
 				if (value.ok && isSchemaObject(value.value))
 					this.document.widgets = value.value as Record<string, XUiWidgetModule>;
 				else this.invalid(tag, l10n("JSON 对象", "a JSON object"));
 				return;
 			}
 			case "errorMessage": {
-				const value = this.json(tag, decodeJson(tag.text));
+				const value = this.json(tag, this.tagJson(tag));
 				if (
 					typeof value === "string" ||
 					(isSchemaObject(value) &&
@@ -932,7 +961,7 @@ class Converter {
 		let value: Record<string, unknown>;
 		if (tag.name.toLowerCase() === "itemwidget") value = { widget: decodeTextTag(tag.text) };
 		else {
-			const decoded = decodeJson(tag.text);
+			const decoded = this.tagJson(tag);
 			if (!decoded.ok || !isSchemaObject(decoded.value)) {
 				this.invalid(tag, l10n("JSON 对象", "a JSON object"));
 				return;
@@ -963,7 +992,7 @@ class Converter {
 		tag: JsDocTag,
 		field: "title" | "description"
 	): void {
-		const decoded = decodeJson(tag.text);
+		const decoded = this.tagJson(tag);
 		if (
 			!decoded.ok ||
 			!isSchemaObject(decoded.value) ||
@@ -1176,7 +1205,7 @@ export function tsToSchema(source: string, options: TsToSchemaOptions = {}): TsT
 	const rootName = tagged?.name.text ?? defaultName;
 	converter.rootDeclaration =
 		rootName === undefined ? undefined : converter.declarations.get(rootName);
-	const defs: Record<string, JsonSchemaObject> = {};
+	const defs = new Map<string, JsonSchemaObject>();
 	for (const [name, declaration] of converter.declarations) {
 		const parameters = declaration.typeParameters;
 		if (parameters !== undefined && parameters.length > 0) {
@@ -1187,7 +1216,7 @@ export function tsToSchema(source: string, options: TsToSchemaOptions = {}): TsT
 			converter.report("JOTL2110", declaration.name, { name });
 			continue;
 		}
-		defs[name] = converter.convertDeclaration(declaration);
+		defs.set(name, converter.convertDeclaration(declaration));
 	}
 
 	const root: JsonSchemaObject = { $schema: JSON_SCHEMA_DIALECT };
@@ -1205,11 +1234,10 @@ export function tsToSchema(source: string, options: TsToSchemaOptions = {}): TsT
 				: { widgets: converter.document.widgets }),
 		};
 	}
-	if (Object.keys(defs).length > 0) root.$defs = defs;
+	if (defs.size > 0) root.$defs = Object.fromEntries(defs);
 	const diagnostics = converter.diagnostics;
 	if (hasErrors(diagnostics)) return fail(diagnostics);
 	const result: TsToSchemaResult = ok(orderKeywords(root) as JsonSchemaObject, diagnostics);
-	if (defaultName !== undefined && Object.hasOwn(defs, defaultName))
-		result.defaultExport = defaultName;
+	if (defaultName !== undefined && defs.has(defaultName)) result.defaultExport = defaultName;
 	return result;
 }

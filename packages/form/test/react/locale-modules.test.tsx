@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // 表单语言(locale prop)与扩展组件模块(moduleWidgetRegistrations, schemaModules).
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { JsonSchema } from "@jotl/core";
 import type { FieldProps } from "../../src/core/index.js";
 import {
 	createDefaultRegistry,
+	JotlForm,
 	moduleWidgetRegistrations,
 	schemaWidgetModules,
 	type DegradeEvent,
@@ -161,6 +162,62 @@ describe("扩展组件模块", () => {
 		renderForm({ schema, defaultValue: { img: "a" }, schemaModules: { importer } });
 		await waitFor(() => expect(byPath("/img")?.getAttribute("data-picker")).toBe("1"));
 		expect(importer).toHaveBeenCalledWith("https://cdn.example/picker.js");
+	});
+
+	it("schema 保持相同时使用更新后的模块基准、加载器和语言", async () => {
+		const relativeSchema = {
+			type: "object",
+			"x-ui": { widgets: { Picker: { module: "./picker.js" } } },
+			properties: { img: { type: "string", "x-ui": { widget: "Picker" } } },
+		} as JsonSchema;
+		const first = vi.fn(async () => ({ default: Picker }));
+		const second = vi.fn(async () => ({ default: null }));
+		const onDegrade = vi.fn();
+		const { rerender } = render(
+			<JotlForm
+				schema={relativeSchema}
+				schemaModules={{ baseUrl: "https://first.test/", importer: first }}
+			/>
+		);
+		await waitFor(() => expect(first).toHaveBeenCalledWith("https://first.test/picker.js"));
+		const updated = { baseUrl: "https://second.test/", importer: second };
+		rerender(
+			<JotlForm
+				schema={relativeSchema}
+				schemaModules={{ ...updated, locale: "zh-CN" }}
+				onDegrade={onDegrade}
+			/>
+		);
+		await waitFor(() =>
+			expect(onDegrade).toHaveBeenCalledWith(
+				expect.objectContaining({
+					code: "F9",
+					error: expect.objectContaining({
+						message: expect.stringContaining("不是 React 组件"),
+					}),
+				})
+			)
+		);
+		expect(second).toHaveBeenCalledWith("https://second.test/picker.js");
+		onDegrade.mockClear();
+		rerender(
+			<JotlForm
+				schema={relativeSchema}
+				schemaModules={{ ...updated, locale: "en" }}
+				onDegrade={onDegrade}
+			/>
+		);
+		await waitFor(() => expect(second).toHaveBeenCalledTimes(2));
+		await waitFor(() =>
+			expect(onDegrade).toHaveBeenCalledWith(
+				expect.objectContaining({
+					code: "F9",
+					error: expect.objectContaining({
+						message: expect.stringContaining("is not a React component"),
+					}),
+				})
+			)
+		);
 	});
 
 	it("schemaModules 缺省关闭; 加载失败按 F9 显示失败与重试", async () => {

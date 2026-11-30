@@ -7,6 +7,7 @@ import { isValueFormatAlias } from "@jotl/core";
 import { countDecimals, rangeViolation } from "./decimal.js";
 import { addStrictFormats } from "./formats.js";
 import { isValidValueFormatValue } from "./value-format.js";
+import { forEachSchemaObject } from "./schema-resolver.js";
 
 // ajv-formats 是 CJS 包, NodeNext 下默认导入得到的是模块对象.
 const addFormats = addFormatsModule as unknown as typeof addFormatsModule.default;
@@ -132,15 +133,16 @@ export function enableJsonContent(ajv: Ajv2020): void {
 }
 
 /** 规范允许任意 `x-` 扩展关键字(元数据 `x_*`, 迁移的 `x-fengdie` 等); strictSchema 下未登记的会让整个 schema 编译失败, 这里登记为注解. */
-function registerExtensionKeywords(ajv: Ajv2020, value: unknown): void {
-	if (Array.isArray(value)) {
-		for (const item of value) registerExtensionKeywords(ajv, item);
-	} else if (typeof value === "object" && value !== null) {
-		for (const [key, child] of Object.entries(value)) {
-			if (key.startsWith("x-") && !ajv.getKeyword(key)) ajv.addKeyword({ keyword: key });
-			registerExtensionKeywords(ajv, child);
-		}
-	}
+function registerExtensionKeywords(ajv: Ajv2020, schema: JsonSchema, at?: string): void {
+	forEachSchemaObject(
+		schema,
+		node => {
+			for (const key of Object.keys(node)) {
+				if (key.startsWith("x-") && !ajv.getKeyword(key)) ajv.addKeyword({ keyword: key });
+			}
+		},
+		at
+	);
 }
 
 export type CompileOutcome =
@@ -231,7 +233,7 @@ export function compileSubschema(document: JsonSchema, schema: JsonSchema): Comp
 				: `urn:jotl:data:document:${++documentSeq}`;
 		const ref = `${id}#${pointer.split("/").map(encodeURIComponent).join("/")}`;
 		try {
-			registerExtensionKeywords(ajv, document);
+			registerExtensionKeywords(ajv, document, pointer);
 			ajv.addSchema(document, id);
 			const validate = ajv.getSchema(ref);
 			outcome =
@@ -255,15 +257,14 @@ export function compileSubschema(document: JsonSchema, schema: JsonSchema): Comp
 			: `urn:jotl:data:subschema:${++subschemaSeq}`;
 	const defs =
 		typeof document.$defs === "object" && document.$defs !== null ? document.$defs : {};
+	let key = SUBSCHEMA_KEY;
+	for (let index = 1; Object.hasOwn(defs, key); index++) key = `${SUBSCHEMA_KEY}_${index}`;
 	const wrapper = {
 		...document,
 		$id: id,
-		$defs: {
-			...defs,
-			[SUBSCHEMA_KEY]: "$id" in schema || "$schema" in schema ? entry : schema,
-		},
+		$defs: { ...defs, [key]: "$id" in schema || "$schema" in schema ? entry : schema },
 	};
-	const ref = `${id}#/$defs/${SUBSCHEMA_KEY}`;
+	const ref = `${id}#/$defs/${key}`;
 	try {
 		registerExtensionKeywords(ajv, wrapper);
 		ajv.addSchema(wrapper);

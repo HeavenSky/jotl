@@ -88,8 +88,9 @@ export function getPreview(
 	options: LanguageServiceOptions = {},
 	config?: Pick<ProjectConfig, "file" | "modules">
 ): PreviewContent {
-	const compiled = compile(text, uri, compileOptions(options)).value;
-	const diagnostics = collectJotlDiagnostics(text, uri, options).map(d =>
+	const result = compile(text, uri, compileOptions(options));
+	const compiled = result.value;
+	const diagnostics = collectJotlDiagnostics(text, uri, options, result).map(d =>
 		toPreviewDiagnostic(d, undefined)
 	);
 	const project = { configFile: config?.file, modules: config?.modules ?? {} };

@@ -4,6 +4,16 @@ import type { JsonSchemaObject } from "../../src/schema/index.js";
 import { embeddedResources, hoistDefs, restorePointer } from "../../src/schema/hoist-defs.js";
 
 describe("hoistDefs", () => {
+	it("提升后保留与原型访问器同名的定义及其引用", () => {
+		const { schema } = hoistDefs({
+			properties: {
+				nested: { $defs: { ["__proto__"]: { type: "string" } } },
+				ref: { $ref: "#/properties/nested/$defs/__proto__" },
+			},
+		});
+		expect(Object.hasOwn((schema as JsonSchemaObject).$defs ?? {}, "__proto__")).toBe(true);
+		expect((schema as JsonSchemaObject).properties?.ref).toEqual({ $ref: "#/$defs/__proto__" });
+	});
 	it("条目移到根 $defs, 指向条目及其内部的引用改指; 输入不被修改", () => {
 		const input: JsonSchemaObject = {
 			$defs: { X: { type: "number" } },

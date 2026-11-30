@@ -31,7 +31,7 @@ export const defaultsCommand: Command = {
 		assertOutputDistinct("defaults", ctx.io, out, [file]);
 
 		const version = args.strings.get("schema-version") as SchemaVersion | undefined;
-		const config = configResolver("defaults", ctx, args);
+		const config = configResolver("defaults", ctx, args, out);
 		const loaded = loadSchema(ctx, file, format, {
 			showChanges: false,
 			config,

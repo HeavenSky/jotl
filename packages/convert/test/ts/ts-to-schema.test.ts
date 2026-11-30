@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { Diagnostic, JsonSchema } from "@jotl/core";
 import { isSkipped, listFixtures, readFixture } from "../../../../test-utils/fixtures.js";
 import { compile, print } from "@jotl/core";
-import { schemaToTs, tsToSchema } from "../../src/ts/index.js";
+import {
+	GENERATED_HEADER,
+	GENERATED_HEADER_EN,
+	schemaToTs,
+	tsToSchema,
+} from "../../src/ts/index.js";
 import { fixtureTsOptions } from "./support.js";
 
 const fixtures = listFixtures()
@@ -50,6 +55,67 @@ describe("fixtures", () => {
 });
 
 describe("读取兼容", () => {
+	it("空元组、剩余元素和可选后缀保留各自的长度语义", () => {
+		expect(defOf("export type T = [];")).toEqual({ type: "array", items: false });
+		expect(defOf("export type T = [...string[]];")).toEqual({
+			type: "array",
+			items: { type: "string" },
+		});
+		expect(defOf("export type T = [string, number?];")).toEqual({
+			type: "array",
+			minItems: 1,
+			prefixItems: [{ type: "string" }, { type: "number" }],
+			items: false,
+		});
+	});
+
+	it("手写索引签名中的括号保留联合, 生成的声明保留额外字段的原约束", () => {
+		const declaration =
+			"export interface T { name: string; [key: string]: (number) | string; }";
+		const schema = defOf(declaration);
+		expect(schema).toMatchObject({
+			additionalProperties: { anyOf: [{ type: "number" }, { type: "string" }] },
+		});
+		const source: JsonSchema = {
+			type: "object",
+			properties: { name: { type: "string" } },
+			additionalProperties: { type: "number" },
+		};
+		const generated = schemaToTs(source);
+		expect(generated.value).toContain("@jotlAdditionalProperties");
+		const back = tsToSchema(generated.value!);
+		expect(back.diagnostics).toEqual([]);
+		expect(Object.values(back.value?.$defs ?? {})).toEqual([source]);
+		for (const header of [GENERATED_HEADER, GENERATED_HEADER_EN]) {
+			expect(defOf(`${header}\n${declaration}`)).toMatchObject({
+				additionalProperties: { type: "number" },
+			});
+		}
+	});
+
+	it.each([
+		"export type T = -1e400;",
+		"/** @maximum 1e400 */\nexport type T = number;",
+		'/** @defaultValue `{"value":1e400}` */\nexport type T = object;',
+	])("拒绝超出有限范围的数值 (%s)", source => {
+		const result = tsToSchema(source);
+		expect(result.value).toBeUndefined();
+		expect(result.diagnostics).toMatchObject([
+			{ code: "JOTL2119", location: { kind: "source" } },
+		]);
+	});
+
+	it("为与原型访问器同名的类型和属性保留自有键", () => {
+		const result = tsToSchema(
+			'export type __proto__ = { "__proto__": string } & { note: boolean };'
+		);
+		const definition = result.value?.$defs?.["__proto__"];
+		expect(Object.hasOwn(result.value?.$defs ?? {}, "__proto__")).toBe(true);
+		expect(definition).toMatchObject({ required: ["__proto__", "note"] });
+		expect(
+			Object.hasOwn((definition as { properties?: object }).properties ?? {}, "__proto__")
+		).toBe(true);
+	});
 	it("别名标签: @default @readOnly @examples @comment @description", () => {
 		const schema = defOf(`export type T = {
   /**
@@ -274,11 +340,13 @@ export interface B { kind: "b" }`;
 				m: { type: "object", additionalProperties: { type: "number" } },
 				t: {
 					type: "array",
+					minItems: 2,
 					prefixItems: [{ type: "string" }, { type: "integer", const: -1 }],
 					items: false,
 				},
 				r: {
 					type: "array",
+					minItems: 1,
 					prefixItems: [{ title: "x", type: "number" }],
 					items: { type: "boolean" },
 				},
@@ -295,6 +363,7 @@ export interface B { kind: "b" }`;
 			)
 		).toEqual({
 			type: "array",
+			minItems: 2,
 			prefixItems: [
 				{ title: "开始", type: "string" },
 				{

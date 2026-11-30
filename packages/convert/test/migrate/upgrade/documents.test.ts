@@ -35,6 +35,26 @@ function loader(docs: Record<string, unknown>) {
 }
 
 describe("V5: 跨文件 $ref 指向不同版本的文档", () => {
+	it("加载本地自定义 Schema 引用后来发现的外部文档", async () => {
+		const entry = "https://example.test/entry.json";
+		const target = "https://example.test/target.json";
+		const { load, calls } = loader({
+			[entry]: {
+				$schema: JSON_SCHEMA_DIALECT,
+				$ref: "#/x-nodes/item",
+				"x-nodes": { item: { $ref: "target.json#/definitions/name" } },
+			},
+			[target]: {
+				$schema: "http://json-schema.org/draft-07/schema#",
+				definitions: { name: { type: "string" } },
+			},
+		});
+		const result = await upgradeDocuments(entry, { load });
+		expect(calls).toEqual([entry, target]);
+		expect(result.value?.documents.get(entry)?.schema).toMatchObject({
+			"x-nodes": { item: { $ref: "target.json#/$defs/name" } },
+		});
+	});
 	it("按文档逐个识别与升级, 并按目标文档的改名换算引用", async () => {
 		const { load, calls } = loader(DOCS);
 		const result = await upgradeDocuments("https://x.test/main.json", { load });

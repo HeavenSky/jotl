@@ -213,8 +213,10 @@ export function hoistDefs(schema: JsonSchema): HoistedDefs {
 		delete owner.$defs;
 	}
 	const rootDefs: Raw = isSchemaObject(root.$defs) ? (doc.at(["$defs"]) as Raw) : {};
-	for (const t of targets) rootDefs[t.name] = hoisted.get(t.name);
-	doc.root.$defs = rootDefs;
+	doc.root.$defs = {
+		...rootDefs,
+		...Object.fromEntries(targets.map(({ name }) => [name, hoisted.get(name)])),
+	};
 	return {
 		schema: doc.root as JsonSchema,
 		moved: new Map(

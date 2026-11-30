@@ -194,7 +194,9 @@ export function matchBranch(
 ): JsonSchema | undefined {
 	const branches = unionBranches(nodes);
 	if (branches === undefined) return undefined;
-	const candidates = branches.map(branch => ({ branch, nodes: expandNodes(ctx, branch) }));
+	const candidates = branches
+		.filter(branch => !seesFalseSchema(ctx, branch))
+		.map(branch => ({ branch, nodes: expandNodes(ctx, branch) }));
 	const discriminators = discriminatorKeys(candidates.map(candidate => candidate.nodes));
 	let best: JsonSchema | undefined;
 	let bestScore = -1;
@@ -219,7 +221,7 @@ export function matchBranch(
 					tagged = true;
 					continue;
 				}
-				if (branchNodes.some(n => n.properties?.[key] !== undefined)) score++;
+				if (branchNodes.some(n => Object.hasOwn(n.properties ?? {}, key))) score++;
 			}
 		}
 		if (mismatch) continue;

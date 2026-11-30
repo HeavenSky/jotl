@@ -3,6 +3,7 @@ import {
 	type Diagnostic,
 	type JsonSchema,
 	type SourceRange,
+	appendPointer,
 	formatMessage,
 	hasErrors,
 	locateJsonError,
@@ -54,9 +55,12 @@ export function resolveFormat(
 	throw new UsageError(cliDiagnostic(withFromHint ? "JOTL9010" : "JOTL9009", { file }), command);
 }
 
-/** stdin 输入没有扩展名, 按内容判断: 首个非空白字符为 `{` 或 `[` 时为 JSON Schema, 否则为 Jotl 源码. */
+function looksLikeSchema(text: string): boolean {
+	return /^\s*[{[]/.test(text) || /^(?:true|false)$/.test(text.trim());
+}
+
 export function formatFromContent(text: string): InputFormat {
-	return /^\s*[{[]/.test(text) ? "schema" : "jotl";
+	return looksLikeSchema(text) ? "schema" : "jotl";
 }
 
 const TS_HEAD =
@@ -65,7 +69,7 @@ const JOTL_HEAD = /^(?:<|[A-Z][A-Za-z0-9]*\s*[(:[])/;
 
 /** convert 的 stdin 输入还可能是 TS: 去掉开头注释后以 TS 声明关键字开头为 TS, 以 `<` 或大驼峰类型名开头为 Jotl; 其余返回 undefined. */
 export function detectFormatWithTs(text: string): InputFormat | undefined {
-	if (/^\s*[{[]/.test(text)) return "schema";
+	if (looksLikeSchema(text)) return "schema";
 	const head = text.replace(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/, "");
 	if (head === "") return "jotl";
 	if (TS_HEAD.test(head)) return "ts";
@@ -120,8 +124,9 @@ export function parseJsonInput(
 	file: string,
 	text: string
 ): { ok: true; value: unknown } | { ok: false } {
+	let value: unknown;
 	try {
-		return { ok: true, value: JSON.parse(text) as unknown };
+		value = JSON.parse(text) as unknown;
 	} catch (error) {
 		const located = locateJsonError(text);
 		const detail =
@@ -144,6 +149,32 @@ export function parseJsonInput(
 		ctx.reporter.report([cliDiagnostic("JOTL9052", { detail }, extras)], { file });
 		return { ok: false };
 	}
+	return checkJsonNumbers(ctx, file, value) ? { ok: true, value } : { ok: false };
+}
+
+export function checkJsonNumbers(ctx: CommandContext, file: string, json: unknown): boolean {
+	const pending: { value: unknown; pointer: string }[] = [{ value: json, pointer: "" }];
+	while (pending.length > 0) {
+		const { value, pointer } = pending.pop()!;
+		if (typeof value === "number" && !Number.isFinite(value)) {
+			ctx.reporter.report(
+				[
+					cliDiagnostic(
+						"JOTL9052",
+						{ detail: cliText().jsonNonFiniteNumber },
+						{ location: { kind: "pointer", pointer } }
+					),
+				],
+				{ file }
+			);
+			return false;
+		}
+		if (typeof value === "object" && value !== null) {
+			for (const [key, child] of Object.entries(value))
+				pending.push({ value: child, pointer: appendPointer(pointer, key) });
+		}
+	}
+	return true;
 }
 
 export interface SchemaInputFlags {

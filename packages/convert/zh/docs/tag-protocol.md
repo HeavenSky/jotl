@@ -25,7 +25,7 @@
 | 每项只含 `$ref` 的 `allOf`                                                                                                                           | 交叉类型 `X & Y & 其余部分`，如可区分联合分支 `X & { kind: "x" }`；没有其余部分且只有一个引用时写 `X & unknown`                                                                                                                                                     |
 | 可区分联合分支的 `title`                                                                                                                             | `@branchTitles` JSON 数组，按分支顺序，无 `title` 的分支为 `null`；只在联合节点可写注释时输出                                                                                                                                                                       |
 | 元组各位置（`prefixItems`）的 `title`                                                                                                                | 具名元组成员，如 `[开始: string, 结束: string]`，剩余元素写 `...rest: T[]`；只在每个位置都有 `title`、且都是标识符（可含中文等 Unicode 字母）而不是保留字时这样写，因为 TS 要求元组成员全部具名或全不具名。读取时成员名还原为该位置的 `title`；剩余元素的名字不读回 |
-| 同时有 `properties` 与 `additionalProperties`                                                                                                        | 索引签名写 `(额外类型) \| 属性类型...`，可选属性另加 `undefined`；读取时只取括号中的额外类型                                                                                                                                                                        |
+| 同时有 `properties` 与 `additionalProperties`                                                                                                        | 索引签名需要纳入已声明属性的类型时，Jotl 写成 `(额外类型) \| 属性类型...`，为可选属性加入 `undefined`，并标记 `@jotlAdditionalProperties`。回读时根据标记取第一项括号内的类型作为 `additionalProperties`。                                                          |
 | `x-valueFormat`（日期组件的存储格式）                                                                                                                | `@valueFormat 格式`，取值为文本                                                                                                                                                                                                                                     |
 | `type: "object"` 的对象上的 `additionalProperties: false`                                                                                            | `@closed`（修饰标签，无取值）；数组（逐层）元素与可空包装 `anyOf: [对象, { type: "null" }]`（如可空 `money`）中的对象，写在所在的属性或类型上                                                                                                                       |
 | `money` / `bigint` 值对象（`properties.type` 为 `money` 或 `bigint` 常量）上的 `x-decimalRange`                                                      | `@decimalRange`，取值为值是精确数字串的 JSON 对象，如 `` @decimalRange `{"minimum":"0"}` ``；位置同 `@closed`                                                                                                                                                       |
@@ -39,6 +39,8 @@
 | `errorMessage`                                                                                                                                       | `@errorMessage JSON`（字符串或对象）                                                                                                                                                                                                                                |
 
 标签按 [Jotl 语法规范](../../../../zh/docs/spec/jotl.md#规范化规则) 规范化规则 7 的关键字顺序排列。
+
+旧版生成的声明保留 Jotl 文件首行标记时，回读会保留原有的索引签名约束。手写声明只有加上 `@jotlAdditionalProperties` 才会按标记读取，否则采用完整的索引签名类型。
 
 ## 哪些关键字会被丢弃
 

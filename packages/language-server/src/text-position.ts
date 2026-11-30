@@ -3,7 +3,7 @@ import type { SourceRange } from "@jotl/core";
 import type { Position, Range } from "vscode-languageserver";
 
 /** 各行起始偏移; `\r\n` `\r` `\n` 都算换行, 与编译器和 LSP 一致. */
-function lineStarts(text: string): number[] {
+export function lineStarts(text: string): number[] {
 	const starts = [0];
 	for (let i = 0; i < text.length; i++) {
 		const c = text.charCodeAt(i);
@@ -18,8 +18,7 @@ function lineStarts(text: string): number[] {
 }
 
 /** 超出范围的行取文件首尾, 超出行长的列取该行换行符之前. */
-export function offsetAt(text: string, position: Position): number {
-	const starts = lineStarts(text);
+export function offsetAt(text: string, position: Position, starts = lineStarts(text)): number {
 	if (position.line < 0) return 0;
 	if (position.line >= starts.length) return text.length;
 	const start = starts[position.line]!;
@@ -28,8 +27,7 @@ export function offsetAt(text: string, position: Position): number {
 	return Math.min(start + Math.max(0, position.character), end);
 }
 
-export function positionAt(text: string, offset: number): Position {
-	const starts = lineStarts(text);
+export function positionAt(text: string, offset: number, starts = lineStarts(text)): Position {
 	const clamped = Math.max(0, Math.min(offset, text.length));
 	let lo = 0;
 	let hi = starts.length - 1;

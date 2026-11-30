@@ -35,6 +35,7 @@ export interface UpgradedDocuments {
 interface Loaded {
 	state: DocumentState;
 	source: VersionSource;
+	queuedRefs: number;
 }
 
 async function loadDocument(
@@ -79,38 +80,42 @@ export async function upgradeDocuments(
 	};
 
 	while (queue.length > 0) {
-		const { uri, referrer } = queue.shift()!;
-		if (loaded.has(uri) || skipped.has(uri) || lookup(uri) !== undefined) continue;
-		const result = await loadDocument(load, uri, referrer);
-		if (result.value === undefined) {
-			skipped.add(uri);
-			pendingFailures.set(uri, [...result.diagnostics]);
-			continue;
+		for (const { uri, referrer } of queue.splice(0)) {
+			if (loaded.has(uri) || skipped.has(uri) || lookup(uri) !== undefined) continue;
+			const result = await loadDocument(load, uri, referrer);
+			if (result.value === undefined) {
+				skipped.add(uri);
+				pendingFailures.set(uri, [...result.diagnostics]);
+				continue;
+			}
+			const prepared = prepareDocument(result.value, { ...upgradeOptions, uri });
+			diagnostics.push(...result.diagnostics);
+			if (prepared.state === undefined || prepared.source === undefined) {
+				skipped.add(uri);
+				diagnostics.push(...prepared.diagnostics);
+				continue;
+			}
+			loaded.set(uri, { state: prepared.state, source: prepared.source, queuedRefs: 0 });
 		}
-		const prepared = prepareDocument(result.value, { ...upgradeOptions, uri });
-		diagnostics.push(...result.diagnostics);
-		if (prepared.state === undefined || prepared.source === undefined) {
-			skipped.add(uri);
-			diagnostics.push(...prepared.diagnostics);
-			continue;
-		}
-		loaded.set(uri, { state: prepared.state, source: prepared.source });
-		for (const site of prepared.state.refSites) {
-			const target = splitFragment(
-				resolveUri(site.base, splitFragment(site.node[site.keyword] as string).base)
-			).base;
-			if (prepared.state.resources.has(target)) continue;
-			queue.push({ uri: target, referrer: locate(site.oldPointer, uri) });
+		walkRefTargets(
+			[...loaded.values()].map(d => d.state),
+			lookup
+		);
+		for (const [uri, doc] of loaded) {
+			for (const site of doc.state.refSites.slice(doc.queuedRefs)) {
+				const target = splitFragment(
+					resolveUri(site.base, splitFragment(site.node[site.keyword] as string).base)
+				).base;
+				if (!skipped.has(target) && lookup(target) === undefined)
+					queue.push({ uri: target, referrer: locate(site.oldPointer, uri) });
+			}
+			doc.queuedRefs = doc.state.refSites.length;
 		}
 	}
 	for (const [uri, failure] of pendingFailures) {
 		if (lookup(uri) === undefined) diagnostics.push(...failure);
 	}
 
-	walkRefTargets(
-		[...loaded.values()].map(d => d.state),
-		lookup
-	);
 	const documents = new Map<string, UpgradedDocument>();
 	for (const [uri, { state, source }] of loaded) {
 		rewriteRefs(state, lookup);

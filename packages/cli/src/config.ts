@@ -8,7 +8,7 @@ import {
 	readJotlConfig,
 } from "@jotl/core";
 import type { OptionSpec, ParsedArgs } from "./args.js";
-import type { CommandContext } from "./command.js";
+import { assertOutputDistinct, type CommandContext } from "./command.js";
 import { cliDiagnostic } from "./diagnostics.js";
 import { STDIN, parseJsonInput, rangeAt, readInput } from "./inputs.js";
 import type { CliIo } from "./io.js";
@@ -59,7 +59,8 @@ function loadConfig(ctx: CommandContext, file: string): CompileOptions | undefin
 export function configResolver(
 	command: CommandName,
 	ctx: CommandContext,
-	args: ParsedArgs
+	args: ParsedArgs,
+	out?: string
 ): ConfigResolver {
 	const given = args.strings.get("config");
 	if (args.flags.has("no-config")) {
@@ -78,6 +79,7 @@ export function configResolver(
 				: undefined;
 		const path = given ?? (found === undefined ? undefined : relative(ctx.io.cwd, found));
 		if (path === undefined) return {};
+		assertOutputDistinct(command, ctx.io, out, [path]);
 		if (!cache.has(path)) cache.set(path, loadConfig(ctx, path));
 		return cache.get(path);
 	};

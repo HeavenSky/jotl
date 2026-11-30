@@ -21,12 +21,17 @@ on:
 permissions:
     contents: read
 
+concurrency:
+    group: vscode-release-${{ github.ref_type == 'tag' && github.ref_name || format('vscode-v{0}', inputs.version) }}
+    cancel-in-progress: false
+
 env:
     EXT_DIR: packages/vscode
 
 jobs:
     release:
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         permissions:
             actions: read # 查询 CI 结果
             contents: write
@@ -61,21 +66,6 @@ jobs:
                     sleep 30
                   done
 
-            # pnpm 版本取仓库根 package.json 的 packageManager. 必须在 setup-node 之前:
-            # cache: pnpm 需要 pnpm 已在 PATH 上才能算出 store 路径.
-            - uses: pnpm/action-setup@v4
-
-            # node 版本取插件目录的 .nvmrc, 与插件 engines.node 下限同源.
-            - uses: actions/setup-node@v7
-              with:
-                  node-version-file: packages/vscode/.nvmrc
-                  cache: pnpm
-
-            # --frozen-lockfile: lockfile 缺失或与 package.json 不一致时报错退出, 不按 semver range 重新解析;
-            # 打标签即发布到市场, 发出去的 vsix 必须是 lockfile 锁定的那一份依赖.
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
-
             # ${{ }} 一律先落到 env 再在脚本里引用: workflow_dispatch 的 inputs 是外部可填的, 直接插值等于拼进 shell 源码.
             - name: Resolve and verify version
               id: version
@@ -99,30 +89,83 @@ jobs:
                   echo "vsix_name=$pkg_name-$pkg_version.vsix" >> "$GITHUB_OUTPUT"
                   echo "vsix=$EXT_DIR/artifacts/$pkg_name-$pkg_version.vsix" >> "$GITHUB_OUTPUT"
 
+            - name: Reuse the released VSIX
+              id: existing
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.version.outputs.version }}
+                  VSIX: ${{ steps.version.outputs.vsix }}
+                  VSIX_NAME: ${{ steps.version.outputs.vsix_name }}
+              run: |
+                  tag="vscode-v$VERSION"
+                  if response="$(timeout 60s gh api --include "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"; then
+                    assets="$(printf '%s\n' "$response" | tr -d '\r' | sed '1,/^$/d' | jq -ce '.assets | arrays')"
+                    if jq -e --arg name "$VSIX_NAME" 'any(.name == $name and .state == "uploaded")' <<< "$assets" >/dev/null; then
+                      mkdir -p "$(dirname "$VSIX")"
+                      timeout 120s gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$VSIX_NAME" --dir "$(dirname "$VSIX")"
+                      echo "reuse=true" >> "$GITHUB_OUTPUT"
+                      exit 0
+                    fi
+                  elif [ "$(printf '%s\n' "$response" | awk 'NR == 1 {print $2}')" != 404 ]; then
+                    echo "::error::无法查询 $tag 的 GitHub Release"
+                    exit 1
+                  fi
+                  if timeout 60s git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+                    echo "ref=refs/tags/$tag" >> "$GITHUB_OUTPUT"
+                  elif [ "$?" -ne 2 ]; then
+                    echo "::error::无法查询 $tag"
+                    exit 1
+                  fi
+
+            - uses: actions/checkout@v7
+              if: steps.existing.outputs.ref != ''
+              with:
+                  ref: ${{ steps.existing.outputs.ref }}
+
+            # cache: pnpm 需要 pnpm 先在 PATH 上.
+            - uses: pnpm/action-setup@v4
+              if: steps.existing.outputs.reuse != 'true'
+
+            - uses: actions/setup-node@v7
+              if: steps.existing.outputs.reuse != 'true'
+              with:
+                  node-version-file: packages/vscode/.nvmrc
+                  cache: pnpm
+
+            - name: Install dependencies
+              if: steps.existing.outputs.reuse != 'true'
+              run: pnpm install --frozen-lockfile
+
             # 插件构建读取 @jotl/language-server, @jotl/form 等包的 dist.
             - name: Build workspace
+              if: steps.existing.outputs.reuse != 'true'
               run: pnpm build
 
             # 图标产物, 清单占位符与本地化; 漏了不会让构建失败, 只会静默出错.
             - name: Check consistency
+              if: steps.existing.outputs.reuse != 'true'
               working-directory: ${{ env.EXT_DIR }}
               run: pnpm run check
 
             - name: Typecheck
+              if: steps.existing.outputs.reuse != 'true'
               working-directory: ${{ env.EXT_DIR }}
               run: pnpm run typecheck
 
             - name: Test
+              if: steps.existing.outputs.reuse != 'true'
               working-directory: ${{ env.EXT_DIR }}
               run: pnpm test
 
             # package 脚本内部触发 vscode:prepublish 做生产构建, 并按允许清单断言 VSIX 内容.
             - name: Package extension
+              if: steps.existing.outputs.reuse != 'true'
               working-directory: ${{ env.EXT_DIR }}
               run: pnpm run package
 
             # 取 CHANGELOG 中与本版本对应的小节作为 Release 说明; 缺失时只告警, 不阻断发布.
             - name: Extract release notes
+              if: steps.existing.outputs.reuse != 'true'
               working-directory: ${{ env.EXT_DIR }}
               env:
                   VERSION: ${{ steps.version.outputs.version }}
@@ -136,13 +179,17 @@ jobs:
 
             # 与本文件其余 action 一样只钉大版本, 不钉 commit SHA.
             - name: Create GitHub Release
+              if: steps.existing.outputs.reuse != 'true'
               uses: softprops/action-gh-release@v3
               with:
                   name: VS Code extension v${{ steps.version.outputs.version }}
                   tag_name: vscode-v${{ steps.version.outputs.version }}
+                  target_commitish: ${{ github.sha }}
                   body_path: RELEASE_NOTES.md
                   prerelease: false
                   files: ${{ steps.version.outputs.vsix }}
+                  overwrite_files: false
+                  fail_on_unmatched_files: true
 
             - uses: actions/upload-artifact@v7
               with:

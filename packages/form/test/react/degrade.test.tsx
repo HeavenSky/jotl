@@ -318,6 +318,35 @@ describe("懒加载组件(W7, F9)", () => {
 		return { promise, resolve, reject };
 	}
 
+	it.each([true, false])("懒加载装饰器等待时使用默认外壳, 加载结果为 %s", async success => {
+		const pending = deferred();
+		const load = vi.fn(() => pending.promise);
+		const registry = createDefaultRegistry().extend();
+		registry.register({ name: "fancy", level: "decorator", component: () => null, load });
+		const schema: JsonSchema = {
+			type: "object",
+			properties: { a: { type: "string", title: "名称", "x-ui": { decorator: "fancy" } } },
+		};
+		const onDegrade = vi.fn();
+		renderForm({ schema, registry, onDegrade });
+		expect(load).toHaveBeenCalledTimes(1);
+		expect(screen.getByLabelText("名称")).toBe(byPath("/a"));
+		if (success) {
+			await act(async () =>
+				pending.resolve(({ children }) => (
+					<section data-testid="fancy-decorator">{children}</section>
+				))
+			);
+			expect(screen.getByTestId("fancy-decorator").contains(byPath("/a"))).toBe(true);
+		} else {
+			await act(async () => pending.reject(new Error("模块不可用")));
+			expect(screen.getByLabelText("名称")).toBe(byPath("/a"));
+			expect(onDegrade).toHaveBeenCalledWith(
+				expect.objectContaining({ code: "F9", from: "fancy", to: "field" })
+			);
+		}
+	});
+
 	it("加载中显示登记的占位组件, 加载完成后换成真正的组件", async () => {
 		const pending = deferred();
 		const registry = createDefaultRegistry().extend();

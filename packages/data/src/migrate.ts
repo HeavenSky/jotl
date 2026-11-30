@@ -2,6 +2,8 @@
 import {
 	DEFAULT_DEFAULTS_OPTIONS,
 	appendPointer,
+	fail,
+	hasErrors,
 	ok,
 	type JsonPointer,
 	type JsonSchema,
@@ -21,7 +23,7 @@ import {
 	type ProduceContext,
 } from "./defaults.js";
 import { cloneJson, isPlainObject, jsonEqual, jsonType, setOwn } from "./json-value.js";
-import { withLocale, type LocaleOptions } from "./diagnostics.js";
+import { dataDiagnostic, withLocale, type LocaleOptions } from "./diagnostics.js";
 import {
 	acceptsType,
 	allowedValues,
@@ -63,6 +65,7 @@ function migrateIn(
 		);
 	}
 	const migrated = migrateValue(ctx, schema, cloneJson(data), "", true);
+	if (hasErrors(ctx.diagnostics)) return fail(ctx.diagnostics);
 	return ok(
 		{ data: migrated.keep ? migrated.value : undefined, changed: ctx.changed },
 		ctx.diagnostics
@@ -102,6 +105,7 @@ function migrateValue(
 		if (matched !== undefined)
 			return migrateValue(ctx, matched, value, pointer, required, next);
 		for (const branch of branches) {
+			if (seesFalseSchema(ctx, branch)) continue;
 			const converted = convert(value, schemaTypes(expandNodes(ctx, branch)));
 			if (converted.keep) {
 				ctx.changed.push(pointer);
@@ -178,6 +182,11 @@ function migrateArray(
 		nodes.some(n => n.uniqueItems === true) &&
 		nodes.every(n => n.prefixItems === undefined && n.contains === undefined);
 	const out: unknown[] = [];
+	const prefixLength = nodes.reduce(
+		(length, node) => Math.max(length, node.prefixItems?.length ?? 0),
+		0
+	);
+	let gap: JsonPointer | undefined;
 	value.forEach((item, index) => {
 		const itemPointer = appendPointer(pointer, index);
 		const migrated = migrateValue(
@@ -187,7 +196,15 @@ function migrateArray(
 			itemPointer,
 			false
 		);
-		if (!migrated.keep) return;
+		if (!migrated.keep) {
+			if (index < prefixLength) gap ??= itemPointer;
+			return;
+		}
+		if (gap !== undefined) {
+			const location = { kind: "pointer" as const, pointer: gap };
+			ctx.diagnostics.push(dataDiagnostic("JOTL4026", undefined, { location }));
+			gap = undefined;
+		}
 		if (unique && out.some(v => jsonEqual(v, migrated.value))) {
 			if (!ctx.changed.includes(itemPointer)) ctx.changed.push(itemPointer);
 			return;

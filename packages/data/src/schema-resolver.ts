@@ -1,7 +1,9 @@
 // 在单个 schema 文档内解析 $ref, 并求出数据路径上适用的子 schema, 供默认数据, 迁移, Mock 与错误文案共用.
 import {
+	SUBSCHEMA_KEYWORDS,
 	isSchemaObject,
 	lookupPointer,
+	parentPointer,
 	type JsonPointer,
 	type JsonSchema,
 	type JsonSchemaObject,
@@ -25,35 +27,83 @@ const ROOT_BASE = "jotl:/root";
  * root 为文档内的子 schema 时数据根落在它上面.
  */
 export function createResolver(document: JsonSchema, root: JsonSchema = document): SchemaResolver {
-	const index: IdentifierIndex = {
-		resources: new Map(),
-		anchors: new Map(),
-		bases: new WeakMap(),
-	};
-	collectIdentifiers(document, ROOT_BASE, index, new Set());
-	const rootBase =
-		(isSchemaObject(document) ? index.bases.get(document) : undefined) ?? ROOT_BASE;
-	if (!index.resources.has(rootBase)) index.resources.set(rootBase, document);
+	const { index, rootBase } = indexDocument(document);
 	return {
 		root,
 		resolveRef(ref, from) {
-			const base =
-				(typeof from === "object" && from !== null ? index.bases.get(from) : undefined) ??
-				rootBase;
+			const base = isSchemaObject(from) ? (index.bases.get(from) ?? rootBase) : rootBase;
 			const target = resolveUri(ref, base);
 			if (target === undefined) return undefined;
 			const resource = index.resources.get(target.uri);
 			if (target.fragment === "") return resource;
 			if (target.fragment.startsWith("/")) {
-				if (resource === undefined) return undefined;
 				const { found, value } = lookupPointer(resource, target.fragment);
 				return found && (typeof value === "boolean" || isSchemaObject(value))
-					? (value as JsonSchema)
+					? value
 					: undefined;
 			}
 			return index.anchors.get(`${target.uri}#${target.fragment}`);
 		},
 	};
+}
+
+export function forEachSchemaObject(
+	document: JsonSchema,
+	visit: (node: JsonSchemaObject) => void,
+	at?: JsonPointer
+): void {
+	for (const node of indexDocument(document, at).index.nodes) visit(node);
+}
+
+function indexDocument(document: JsonSchema, at?: JsonPointer) {
+	const index: IdentifierIndex = {
+		resources: new Map(),
+		anchors: new Map(),
+		bases: new WeakMap(),
+		nodes: [],
+	};
+	collectIdentifiers(document, ROOT_BASE, index);
+	const rootBase =
+		(isSchemaObject(document) ? index.bases.get(document) : undefined) ?? ROOT_BASE;
+	if (!index.resources.has(rootBase)) index.resources.set(rootBase, document);
+	if (at !== undefined) collectPointerTarget(index, document, rootBase, at);
+	for (let previous = -1; previous !== index.nodes.length;) {
+		previous = index.nodes.length;
+		for (const node of index.nodes) {
+			for (const ref of [node.$ref, node.$dynamicRef]) {
+				if (typeof ref !== "string") continue;
+				const target = resolveUri(ref, index.bases.get(node) ?? rootBase);
+				if (target === undefined || !target.fragment.startsWith("/")) continue;
+				const resource = index.resources.get(target.uri);
+				if (resource !== undefined)
+					collectPointerTarget(index, resource, target.uri, target.fragment);
+			}
+		}
+	}
+	return { index, rootBase };
+}
+
+function collectPointerTarget(
+	index: IdentifierIndex,
+	resource: JsonSchema,
+	base: string,
+	pointer: JsonPointer
+): void {
+	const { value } = lookupPointer(resource, pointer);
+	if (!isSchemaObject(value) || index.bases.has(value)) return;
+	for (
+		let parent = parentPointer(pointer);
+		parent !== undefined;
+		parent = parentPointer(parent)
+	) {
+		const { value: ancestor } = lookupPointer(resource, parent);
+		const knownBase = isSchemaObject(ancestor) ? index.bases.get(ancestor) : undefined;
+		if (knownBase !== undefined) {
+			base = knownBase;
+			break;
+		}
+	}
+	collectIdentifiers(value, base, index);
 }
 
 export interface SubschemaOptions {
@@ -75,16 +125,11 @@ export function subschemaAt(
 		: undefined;
 }
 
-const NON_SCHEMA_KEYWORDS = new Set([
-	"const",
-	"default",
-	"enum",
-	"examples",
-	"x-ui",
-	"errorMessage",
-]);
+const SCHEMA_MAPS = [...SUBSCHEMA_KEYWORDS.map, "definitions", "dependencies"] as const;
+const SCHEMA_VALUES = [...SUBSCHEMA_KEYWORDS.single, "additionalItems"] as const;
 
 interface IdentifierIndex {
+	nodes: JsonSchemaObject[];
 	/** 资源的绝对 URI(不含片段) -> 资源根. */
 	resources: Map<string, JsonSchema>;
 	/** `资源 URI#锚点名` -> 声明该 $anchor(或 $dynamicAnchor)的节点. */
@@ -113,19 +158,8 @@ function resolveUri(ref: string, base: string): { uri: string; fragment: string 
 	}
 }
 
-function collectIdentifiers(
-	node: unknown,
-	base: string,
-	index: IdentifierIndex,
-	seen: Set<object>
-): void {
-	if (typeof node !== "object" || node === null || seen.has(node)) return;
-	seen.add(node);
-	if (Array.isArray(node)) {
-		for (const item of node) collectIdentifiers(item, base, index, seen);
-		return;
-	}
-	const schema = node as JsonSchemaObject;
+function collectIdentifiers(schema: unknown, base: string, index: IdentifierIndex): void {
+	if (!isSchemaObject(schema) || index.bases.has(schema)) return;
 	if (typeof schema.$id === "string") {
 		const id = resolveUri(schema.$id, base);
 		if (id !== undefined) {
@@ -140,13 +174,26 @@ function collectIdentifiers(
 		}
 	}
 	index.bases.set(schema, base);
+	index.nodes.push(schema);
 	if (typeof schema.$anchor === "string") index.anchors.set(`${base}#${schema.$anchor}`, schema);
 	if (typeof schema.$dynamicAnchor === "string") {
 		const key = `${base}#${schema.$dynamicAnchor}`;
 		if (!index.anchors.has(key)) index.anchors.set(key, schema);
 	}
-	for (const [key, value] of Object.entries(schema)) {
-		if (!NON_SCHEMA_KEYWORDS.has(key)) collectIdentifiers(value, base, index, seen);
+	for (const key of SCHEMA_MAPS) {
+		const map = schema[key];
+		if (isSchemaObject(map))
+			for (const child of Object.values(map)) collectIdentifiers(child, base, index);
+	}
+	for (const key of SUBSCHEMA_KEYWORDS.array) {
+		const list = schema[key];
+		if (Array.isArray(list)) for (const child of list) collectIdentifiers(child, base, index);
+	}
+	for (const key of SCHEMA_VALUES) {
+		const child = schema[key];
+		if (key === "items" && Array.isArray(child))
+			for (const item of child) collectIdentifiers(item, base, index);
+		else collectIdentifiers(child, base, index);
 	}
 }
 
@@ -234,12 +281,11 @@ export function acceptsType(types: readonly JsonSchemaType[], value: unknown): b
 export function propertySchemas(nodes: readonly JsonSchemaObject[], key: string): JsonSchema[] {
 	const out: JsonSchema[] = [];
 	for (const node of nodes) {
-		const declared = node.properties?.[key];
-		if (declared !== undefined) {
-			out.push(declared);
-			continue;
-		}
-		let matched = false;
+		const declared = Object.hasOwn(node.properties ?? {}, key)
+			? node.properties?.[key]
+			: undefined;
+		let matched = declared !== undefined;
+		if (declared !== undefined) out.push(declared);
 		for (const [pattern, sub] of Object.entries(node.patternProperties ?? {})) {
 			if (safeRegExp(pattern)?.test(key)) {
 				out.push(sub);

@@ -4,7 +4,7 @@
 # - 推送 <包目录名>@<版本> 形式的 tag 时发布 packages/<包目录名>, 例: core@0.0.2, cli@0.0.2; 依赖的 @jotl/* 须已在 npm 上
 # - 手动运行(workflow_dispatch, 只限 main): packages 填 all 或包目录名列表(空格或逗号分隔), 按包间依赖自动排序,
 #   一次运行内构建, 冒烟安装(待发布的上游包用本次打出的 tarball)并依次发布, 发布成功的包补推 <包目录名>@<版本> tag
-# 推送 main 与手动运行在 npm 包处理完后, 若远端还没有 vscode-v<packages/vscode 版本> tag, 经 workflow_dispatch 调度 vscode-release.yml 发布插件;
+# 推送 main 与手动运行在 npm 包处理完后, 经 workflow_dispatch 调度 vscode-release.yml, 由两个市场各自检查发布状态;
 # GITHUB_TOKEN 推的 tag 不会触发 workflow, workflow_dispatch 是例外, 所以用调度而不是推 tag
 # npm 登录走 Trusted Publishing(OIDC), 不需要 NPM_TOKEN; 各包需先登记本仓库与本文件, 批量登记见 docs/development.md
 # build 执行依赖代码但只有只读权限, publish 只拿 OIDC 且不执行依赖代码, tag 只有写仓库权限且不执行依赖代码
@@ -345,7 +345,7 @@ jobs:
                       --title "$name@$version" --notes-file "$RUNNER_TEMP/plan/notes/$dir.md" "${args[@]}"
                   done < "$RUNNER_TEMP/plan/candidates.tsv"
 
-    # 推送 main 与手动发布时, npm 包全部发布成功(或无需发布)后调度插件发布; 远端已有 vscode-v<版本> tag 即已发布过, 跳过.
+    # 推送 main 与手动发布时, npm 包全部发布成功(或无需发布)后调度插件发布, 也补发上次失败或未配置的市场.
     # 插件在构建时打包 workspace 源码, 不从 npm 加载, 放在 npm 包之后只为让一次发布的各产物同步上线
     vscode:
         needs: [build, publish]
@@ -367,10 +367,5 @@ jobs:
                   REF_NAME: ${{ github.ref_name }}
               run: |
                   version="$(node -p "require('./packages/vscode/package.json').version")"
-                  tag="vscode-v$version"
-                  if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-                    echo "tag $tag 已存在, 插件已发布过, 跳过"
-                    exit 0
-                  fi
-                  gh workflow run vscode-release.yml --repo "$GITHUB_REPOSITORY" --ref "$REF_NAME" -f version="$version"
+                  timeout 60s gh workflow run vscode-release.yml --repo "$GITHUB_REPOSITORY" --ref "$REF_NAME" -f version="$version"
                   echo "已调度 vscode-release.yml 发布插件 $version"

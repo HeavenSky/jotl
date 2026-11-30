@@ -171,7 +171,7 @@ describe("结构", () => {
 
 export interface my_type {
   "x-y": string;
-  pair?: [string, number];
+  pair?: [string?, number?];
   list?: (string | number)[];
   any?: unknown;
 }
@@ -731,8 +731,8 @@ describe("编译器固定形态与往返", () => {
 		expect(result.diagnostics).toEqual([]);
 		const text = roundTrip(schema);
 		expect(text).toContain("  range: [开始: string, 结束: string];");
-		expect(text).toContain("  record?: [名称: string, $code_2: 1, ...rest: number[]];");
-		expect(text).toContain("  open?: [type: U, ...rest: unknown[]];");
+		expect(text).toContain("  record?: [名称?: string, $code_2?: 1, ...rest: number[]];");
+		expect(text).toContain("  open?: [type?: U, ...rest: unknown[]];");
 		expect(typecheck({ "t.d.ts": text })).toEqual([]);
 	});
 
@@ -775,7 +775,7 @@ describe("编译器固定形态与往返", () => {
 		]);
 		expect(result.diagnostics.every(d => d.message.includes("title"))).toBe(true);
 		for (const key of ["partial", "spaced", "reserved", "digit"])
-			expect(result.value).toContain(`  ${key}?: [string, string];`);
+			expect(result.value).toContain(`  ${key}?: [string?, string?];`);
 	});
 });
 

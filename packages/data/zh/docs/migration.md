@@ -47,4 +47,6 @@ migrate(schema, { title: 12, count: "3", old: true }).value;
 2. 否则，可选字段与数组元素删除。
 3. 否则，必填字段取零值；没有零值时删除。
 
+迁移元组时保留各项的下标。如果某个位置没有可用的值或默认值，且后面还有可保留的项，`migrate` 会在该位置报 `JOTL4026`，并且不返回迁移后的数据。
+
 `migrate` 不修复 `maxItems`、`maxLength` 等约束违规。`uniqueItems` 下会去掉完全相同的元素、保留第一个，带 `prefixItems` 或 `contains` 的数组除外。迁移后请再调用 `validate`。

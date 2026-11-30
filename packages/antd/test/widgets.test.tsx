@@ -23,10 +23,33 @@ const SCHEMA: JsonSchema = {
 			"x-ui": { widget: "checkbox" },
 		},
 		color: { type: "string", format: "color" },
+		range: { type: "number", minimum: 0, maximum: 100, "x-ui": { widget: "range" } },
 	},
 };
 
 describe("字段渲染与改值", () => {
+	it("布尔控件和分组离开焦点时校验, 组内换焦点不校验", () => {
+		const onValidate = vi.fn();
+		renderForm({ schema: SCHEMA, onValidate });
+		fireEvent.blur(byPath("/active"));
+		expect(onValidate).toHaveBeenCalledTimes(1);
+		fireEvent.blur(byPath("/agree"));
+		expect(onValidate).toHaveBeenCalledTimes(2);
+		fireEvent.blur(screen.getByRole("slider"));
+		expect(onValidate).toHaveBeenCalledTimes(3);
+		for (const [from, next] of [
+			["s", "m"],
+			["a", "b"],
+		]) {
+			onValidate.mockClear();
+			const option = screen.getByLabelText(from!);
+			fireEvent.blur(option, { relatedTarget: screen.getByLabelText(next!) });
+			expect(onValidate).not.toHaveBeenCalled();
+			fireEvent.blur(option, { relatedTarget: byPath("/name") });
+			expect(onValidate).toHaveBeenCalledTimes(1);
+		}
+	});
+
 	it("字符串, 数字, 布尔经 antd 控件写回", () => {
 		const onChange = vi.fn();
 		const { handle } = renderForm({ schema: SCHEMA, defaultValue: {}, onChange });

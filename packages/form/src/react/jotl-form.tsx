@@ -150,20 +150,22 @@ function useSchemaModules(
 			? "{}"
 			: JSON.stringify(schemaWidgetModules(schema));
 	const options = typeof option === "object" ? option : undefined;
-	const latestOptions = useRef(options);
-	latestOptions.current = options;
+	const baseUrl = options?.baseUrl;
+	const importer = options?.importer;
+	const moduleLocale = options?.locale ?? locale;
 	return useMemo(() => {
 		if (key === "{}") return base;
 		const registry = base.extend();
 		const modules = JSON.parse(key) as Record<string, WidgetModule>;
 		const options = {
-			...latestOptions.current,
-			locale: latestOptions.current?.locale ?? locale,
+			locale: moduleLocale,
+			...(baseUrl === undefined ? {} : { baseUrl }),
+			...(importer === undefined ? {} : { importer }),
 		};
 		for (const registration of moduleWidgetRegistrations(modules, options))
 			registry.register(registration);
 		return registry;
-	}, [base, key, locale]);
+	}, [base, key, baseUrl, importer, moduleLocale]);
 }
 
 function JotlFormImpl(props: JotlFormProps, ref: Ref<JotlFormHandle>) {

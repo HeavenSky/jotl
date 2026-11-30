@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { JsonSchema, JsonSchemaObject } from "@jotl/core";
 import { getDefaults, validate } from "../src/index.js";
 
+it("合成节点保留文档中已有的同名定义", () => {
+	const schema: JsonSchemaObject = { $defs: { __jotl_at: { type: "string" } } };
+	const at: JsonSchema = { allOf: [{ $ref: "#/$defs/__jotl_at" }] };
+	expect(validate(schema, "hello", { at }).value?.valid).toBe(true);
+	expect(validate(schema, 1, { at }).value?.valid).toBe(false);
+});
+
 const schema: JsonSchemaObject = {
 	$defs: {
 		Name: { type: "string", minLength: 2, default: "无名" },

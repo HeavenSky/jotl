@@ -16,7 +16,6 @@ exports[`变更清单 > OpenAPI 3.0 改写 1`] = `
   "info JOTL3128 /properties/id/example: example 改写为 examples",
   "info JOTL3129 /properties/id/format: format: "byte" 改写为 contentEncoding: "base64"",
   "info JOTL3124 /properties/tag/nullable: nullable: true 改写为类型数组, 加入 "null"",
-  "info JOTL3125 /properties/tag/enum: nullable: true 时在 enum 中加入 null",
   "info JOTL3102 /properties/size/exclusiveMinimum: exclusiveMinimum: true 与 minimum 合并为数值形式的 exclusiveMinimum",
   "info JOTL3131 (根): 根上写入 $schema: https://json-schema.org/draft/2020-12/schema",
 ]

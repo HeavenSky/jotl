@@ -27,13 +27,12 @@ export class FengdieJsonBuilder {
 
 	document(doc: FengdieDocument): FengdieJson {
 		if (doc.kind === "schema") return this.root(doc.schema);
-		const json: Record<string, FengdieJsonNode> = {};
+		const json = new Map<string, FengdieJsonNode>();
 		for (const { name, schema } of doc.exports) {
-			if (Object.hasOwn(json, name.text))
-				this.warn("JOTL8116", { name: name.text }, name.range);
-			json[name.text] = this.root(schema);
+			if (json.has(name.text)) this.warn("JOTL8116", { name: name.text }, name.range);
+			json.set(name.text, this.root(schema));
 		}
-		return json;
+		return Object.fromEntries(json);
 	}
 
 	private root(schema: RootSchema): FengdieJsonNode {
@@ -50,17 +49,16 @@ export class FengdieJsonBuilder {
 	}
 
 	private properties(props: readonly Prop[]): Record<string, FengdieJsonNode> {
-		const properties: Record<string, FengdieJsonNode> = {};
+		const properties = new Map<string, FengdieJsonNode>();
 		for (const prop of props) {
 			const key = prop.key.text;
-			if (Object.hasOwn(properties, key))
-				this.warn("JOTL8109", { name: key }, prop.key.range);
+			if (properties.has(key)) this.warn("JOTL8109", { name: key }, prop.key.range);
 			const node = this.prop(prop);
 			this.origins.set(node, { range: prop.key.range });
 			this.attachMeta(node, node.type, prop.meta);
-			properties[key] = node;
+			properties.set(key, node);
 		}
-		return properties;
+		return Object.fromEntries(properties);
 	}
 
 	private prop(prop: Prop): FengdieJsonNode {

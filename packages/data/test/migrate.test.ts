@@ -29,6 +29,43 @@ const v2: JsonSchema = {
 };
 
 describe("migrate", () => {
+	it("联合选择跳过不可满足的引用分支, 保留已匹配的值并继续尝试类型转换", () => {
+		const schema: JsonSchema = {
+			type: "object",
+			$defs: { disabled: false },
+			properties: {
+				name: { anyOf: [{ $ref: "#/$defs/disabled" }, { type: "string" }] },
+				count: { anyOf: [{ allOf: [false] }, { type: "integer" }] },
+			},
+		};
+		expect(migrate(schema, { name: "Ada", count: "2" }).value).toEqual({
+			data: { name: "Ada", count: 2 },
+			changed: ["/count"],
+		});
+	});
+
+	it("元组用当前位置的默认值补缺, 无法补缺时报告错误并保留输入", () => {
+		const data = [{}, "后续项"];
+		const schema: JsonSchemaObject = {
+			type: "array",
+			prefixItems: [{ type: "boolean" }, { type: "string" }],
+			items: false,
+		};
+		const failed = migrate(schema, data);
+		expect(failed.value).toBeUndefined();
+		expect(failed.diagnostics).toMatchObject([
+			{ code: "JOTL4026", location: { kind: "pointer", pointer: "/0" } },
+		]);
+		expect(data).toEqual([{}, "后续项"]);
+		const withDefault: JsonSchema = {
+			...schema,
+			prefixItems: [{ type: "boolean", default: true }, { type: "string" }],
+		};
+		expect(migrate(withDefault, data).value).toEqual({
+			data: [true, "后续项"],
+			changed: ["/0"],
+		});
+	});
 	it("删除字段: 新 schema 已移除的字段被删掉, 其余值保留", () => {
 		const result = migrate(v2, {
 			title: "t",

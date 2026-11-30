@@ -78,6 +78,7 @@ const SCHEMA = {
 				},
 				map: {
 					type: "object",
+					properties: { fixed: { type: "boolean" } },
 					minProperties: 1,
 					maxProperties: 2,
 					additionalProperties: { type: "string" },

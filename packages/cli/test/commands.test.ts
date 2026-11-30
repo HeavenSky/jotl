@@ -26,6 +26,47 @@ const fixture016 = readFixture("016-errors");
 const F111 = `${SHARED_FIXTURES}/111-markers-conditions`;
 const fixture111 = readFixture("111-markers-conditions");
 
+describe("输入边界", () => {
+	it.each(["compile", "convert", "defaults"])("%s 拒绝覆盖实际使用的项目配置", command => {
+		const config = "mem/jotl.config.json";
+		const files = { "mem/source.jotl": "<root/>\nT: string[default: 'x']", [config]: "{}" };
+		const to = command === "convert" ? ["--to", "schema"] : [];
+		for (const options of [[], ["--config", config]]) {
+			const result = cli([command, "mem/source.jotl", ...to, ...options, "--out", config], {
+				files,
+			});
+			expect(result.code).toBe(2);
+			expect(codesOf(result.stderr)).toContain("JOTL9008");
+			expect(written(result, config)).toBe("{}");
+		}
+	});
+
+	it("自动识别通过 stdin 传入的布尔 Schema", () => {
+		expect(cli(["check", "-"], { stdin: " \ntrue " }).code).toBe(0);
+		const converted = cli(["convert", "-", "--to", "schema"], { stdin: "false\n" });
+		expect(converted.code).toBe(0);
+		expect(JSON.parse(converted.stdout)).toBe(false);
+		expect(
+			cli(["validate", "-", "mem/value.json"], {
+				stdin: "true",
+				files: { "mem/value.json": "null" },
+			}).code
+		).toBe(0);
+		expect(codesOf(cli(["defaults", "-"], { stdin: "true" }).stderr)).toContain("JOTL9054");
+	});
+
+	it.each(["convert", "migrate-schema"])("%s 报告 JSON 中超出有限范围的数值位置", command => {
+		const result = cli([command, "mem/schema.json", "--to", "schema"], {
+			files: { "mem/schema.json": '{"type":"number","maximum":1e400}' },
+		});
+		expect(result.code).toBe(1);
+		expect(result.stdout).toBe("");
+		expect(diagnosticLines(result.stderr)).toContainEqual(
+			expect.objectContaining({ code: "JOTL9052", location: "mem/schema.json#/maximum" })
+		);
+	});
+});
+
 describe("compile", () => {
 	it("默认输出与样例深度相等的 JSON Schema", () => {
 		const r = cli(["compile", `${F002}/source.jotl`]);

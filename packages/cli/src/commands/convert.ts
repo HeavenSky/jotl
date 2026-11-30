@@ -60,7 +60,7 @@ export const convertCommand: Command = {
 				throw new UsageError(cliDiagnostic("JOTL9016", { file }), "convert");
 			return format;
 		};
-		const config = configResolver("convert", ctx, args);
+		const config = configResolver("convert", ctx, args, out);
 		const flags = {
 			showChanges: false,
 			onConflict,

@@ -30,6 +30,7 @@
 		{ "tagName": "@errorMessage", "syntaxKind": "block" },
 		{ "tagName": "@valueFormat", "syntaxKind": "block" },
 		{ "tagName": "@decimalRange", "syntaxKind": "block" },
+		{ "tagName": "@jotlAdditionalProperties", "syntaxKind": "modifier" },
 		{ "tagName": "@closed", "syntaxKind": "modifier" },
 		{ "tagName": "@id", "syntaxKind": "block" },
 		{ "tagName": "@rules", "syntaxKind": "block" },

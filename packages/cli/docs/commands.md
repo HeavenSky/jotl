@@ -22,7 +22,8 @@ The schema argument is classified by extension: `.jotl` is Jotl source, `.json` 
 
 Any file argument written as `-` is read from stdin, and diagnostics name it `-`. Only one argument per command may be `-`; otherwise you get usage error `JOTL9015`. Stdin has no extension, so the format comes from the content:
 
-- `check`, `validate` and `defaults`: after stripping a BOM and whitespace, text starting with `{` or `[` is JSON Schema, anything else is Jotl.
+- `check`, `validate`, `defaults` and `convert` recognize standalone `true` or `false`, or input starting with `{` or `[`, as JSON Schema after stripping a BOM and whitespace.
+- `check`, `validate` and `defaults` read other input as Jotl.
 - `convert` without `--from` also recognizes TS. After leading whitespace and comments, a declaration keyword (`export`, `declare`, `interface`, `type`, `import`, `enum`, `namespace`, `const`, `let`, `var`, `function`, `class`, `abstract`) followed by a name means TS; `<`, an UpperCamelCase type name followed by `(`, `:` or `[`, or empty input means Jotl. Anything else is usage error `JOTL9016`; pass `--from`.
 
 JSON Schema input is first upgraded to 2020-12, the same way as `migrate-schema --to schema` but without printing the change list:

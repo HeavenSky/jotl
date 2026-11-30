@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { JsonSchemaObject } from "@jotl/core";
 import { createResolver } from "../src/schema-resolver.js";
-import { getDefaults, mock, validate } from "../src/index.js";
+import { fillDefaults, getDefaults, mock, validate } from "../src/index.js";
 
 const valid = (schema: JsonSchemaObject, data: unknown): boolean | undefined => {
 	const result = validate(schema, data);
@@ -186,4 +186,37 @@ describe("嵌套 $id 的引用解析", () => {
 		expect(resolver.resolveRef("#/$defs/Name", { synthesized: true })).toBe(schema.$defs!.Name);
 		expect(resolver.resolveRef("#", undefined)).toBe(schema);
 	});
+});
+it("只在实际 Schema 节点处理扩展和标识符", () => {
+	const schema: JsonSchemaObject = {
+		$id: "https://example.test/root",
+		type: "object",
+		properties: {
+			"x-display name": { type: "string" },
+			default: { $id: "choice", type: "string", default: "default value" },
+			alias: { $ref: "choice" },
+			custom: { $ref: "#/x-extensions/item" },
+		},
+		"x-extensions": {
+			"x-annotation data": true,
+			item: { type: "string", "x-item-label": "自定义项" },
+		},
+	};
+	expect(getDefaults(schema).value).toEqual({ default: "default value", alias: "default value" });
+	expect(valid(schema, { "x-display name": "v", custom: "v" })).toBe(true);
+});
+
+it("具名属性仍采用所有匹配的模式, 附加属性只在无匹配时采用", () => {
+	const schema: JsonSchemaObject = {
+		type: "object",
+		properties: { name: { type: "object" } },
+		patternProperties: {
+			"^na": { properties: { first: { default: "Ada" } } },
+			me$: { properties: { last: { default: "Lovelace" } } },
+		},
+		additionalProperties: false,
+	};
+	const expected = { name: { first: "Ada", last: "Lovelace" } };
+	expect(getDefaults(schema).value).toEqual(expected);
+	expect(fillDefaults(schema, { name: {} }).value?.data).toEqual(expected);
 });

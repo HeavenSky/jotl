@@ -92,6 +92,7 @@ describe("词法错误", () => {
 		expect(parseCodes("A: number[minimum: Infinity]")).toEqual(["JOTL1023"]);
 		expect(parseCodes("A: number[minimum: -NaN]")).toEqual(["JOTL1023"]);
 		expect(parseCodes("A: number[minimum: 12px]")).toEqual(["JOTL1023"]);
+		expect(parseCodes("A: number[minimum: 1e400]")).toEqual(["JOTL1023"]);
 	});
 
 	it("未闭合的字符串, 块注释与标签; 空标签", () => {

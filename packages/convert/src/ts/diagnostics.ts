@@ -119,6 +119,11 @@ export const TS_DIAGNOSTICS = {
 		message: "@asType 只支持 integer, 已忽略 {value}",
 		en: "@asType only supports integer; ignored {value}",
 	},
+	JOTL2119: {
+		severity: "error",
+		message: "数值超出可表示的有限范围",
+		en: "Number is outside the finite range",
+	},
 } as const;
 
 export type TsDiagnosticCode = keyof typeof TS_DIAGNOSTICS;

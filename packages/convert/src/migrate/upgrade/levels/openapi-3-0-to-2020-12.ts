@@ -19,10 +19,6 @@ function rewriteNullable(node: MutableSchema, ctx: RuleContext): void {
 	const types: unknown[] = Array.isArray(type) ? [...type] : [type];
 	if (!types.includes("null")) types.push("null");
 	node.type = types;
-	if (Array.isArray(node.enum) && !node.enum.includes(null)) {
-		ctx.report("JOTL3125", {}, ["enum"]);
-		node.enum = [...node.enum, null];
-	}
 }
 
 function rewriteExample(node: MutableSchema, ctx: RuleContext): void {

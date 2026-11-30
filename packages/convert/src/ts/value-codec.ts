@@ -71,7 +71,9 @@ export function decodePattern(text: string): string {
 	return inner.replace(/\*\\\//g, "*/");
 }
 
-export type DecodedJson = { ok: true; value: unknown } | { ok: false; text: string };
+export type DecodedJson =
+	| { ok: true; value: unknown; nonFinite: boolean }
+	| { ok: false; text: string };
 
 /** 先按 JSON 解析, 失败时返回去掉转义的原文, 由调用方按字符串处理并告警. */
 export function decodeJson(text: string): DecodedJson {
@@ -79,7 +81,12 @@ export function decodeJson(text: string): DecodedJson {
 	const candidates = inner === undefined ? [text, decodeText(text)] : [inner];
 	for (const candidate of candidates) {
 		try {
-			return { ok: true, value: JSON.parse(candidate) as unknown };
+			let nonFinite = false;
+			const value: unknown = JSON.parse(candidate, (_key, value: unknown) => {
+				if (typeof value === "number" && !Number.isFinite(value)) nonFinite = true;
+				return value;
+			});
+			return { ok: true, value, nonFinite };
 		} catch {
 			// 继续尝试下一种写法.
 		}

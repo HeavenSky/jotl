@@ -22,7 +22,8 @@ schema 参数按扩展名判断格式：`.jotl` 是 Jotl 源码，`.json` 是 JS
 
 读取文件的参数写 `-` 时从 stdin 读入，诊断中的位置写作 `-`。同一命令只能有一个参数写 `-`，否则报用法错误 `JOTL9015`。stdin 没有扩展名，格式按内容判断：
 
-- `check`、`validate` 与 `defaults`：去掉 BOM 与空白后，以 `{` 或 `[` 开头为 JSON Schema，否则为 Jotl。
+- `check`、`validate`、`defaults` 与 `convert` 去掉 BOM 与空白后，将单独的 `true` 或 `false`，以及以 `{` 或 `[` 开头的输入识别为 JSON Schema。
+- `check`、`validate` 与 `defaults` 将其余输入当作 Jotl 读取。
 - `convert` 不写 `--from` 时还识别 TS。去掉开头的空白与注释后，以声明关键字（`export`、`declare`、`interface`、`type`、`import`、`enum`、`namespace`、`const`、`let`、`var`、`function`、`class`、`abstract`）后接名字开头为 TS；以 `<` 开头、以大驼峰类型名后接 `(`、`:` 或 `[` 开头，或内容为空，为 Jotl。都不是时报用法错误 `JOTL9016`，需要写 `--from`。
 
 JSON Schema 输入先升级到 2020-12，做法与 `migrate-schema --to schema` 相同，只是不输出变更清单：

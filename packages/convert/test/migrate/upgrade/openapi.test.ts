@@ -1,4 +1,5 @@
 import { JSON_SCHEMA_DIALECT } from "@jotl/core";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { upgradeSchema } from "../../../src/migrate/upgrade/index.js";
 import { codes, find, pointerOf } from "./helpers.js";
@@ -16,15 +17,19 @@ describe("OpenAPI 3.0 Schema Object → 2020-12", () => {
 		expect(pointerOf(find(result.diagnostics, "JOTL3124"))).toBe("/nullable");
 	});
 
-	it("nullable 与 enum 同时存在时在 enum 中加入 null", () => {
-		const result = upgradeSchema({ type: "string", enum: ["a", "b"], nullable: true }, OAS30);
-		expect(result.value?.schema).toEqual({
-			$schema: JSON_SCHEMA_DIALECT,
-			type: ["string", "null"],
-			enum: ["a", "b", null],
-		});
-		expect(codes(result.diagnostics)).toContain("JOTL3125");
-	});
+	it.each([{ members: ["a", "b"] }, { members: ["a", null] }])(
+		"nullable 保持 enum 的接受范围 ($members)",
+		({ members }) => {
+			const source = { type: "string", enum: members, nullable: true };
+			const result = upgradeSchema(source, OAS30);
+			const ajv = new Ajv2020();
+			const before = ajv.compile(source);
+			const after = ajv.compile(result.value!.schema);
+			const samples = ["a", "b", "c", null, 1];
+			expect(samples.map(value => after(value))).toEqual(samples.map(value => before(value)));
+			expect(result.value?.schema).toMatchObject({ type: ["string", "null"], enum: members });
+		}
+	);
 
 	it("没有 type 或为 false 的 nullable 无作用, 移除", () => {
 		const result = upgradeSchema(

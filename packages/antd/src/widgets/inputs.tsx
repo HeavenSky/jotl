@@ -151,6 +151,7 @@ export function AntdRangeWidget(props: AntdFieldProps<number>) {
 			max={max}
 			step={stepOf(decimalsOf(props.schema)) ?? 1}
 			value={typeof props.value === "number" ? props.value : min}
+			onBlur={props.onBlur}
 			onChange={(value: number) => props.onChange(value)}
 		/>
 	);

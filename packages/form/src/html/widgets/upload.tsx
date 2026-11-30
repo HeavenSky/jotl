@@ -1,27 +1,67 @@
 // 资源组件: image 与 file 用 URL 输入; 有 adapters.upload 时增加上传按钮(触发隐藏的文件选择)并写回上传得到的 URL.
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import {
+	useContext,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ChangeEvent,
+	type ReactNode,
+} from "react";
+import { FormContext, useExternalValue } from "../../react/context.js";
+import type { FormStore } from "../../react/form-store.js";
 import { useCopy } from "../copy.js";
 import { className, controlAttributes, type HtmlFieldProps } from "../props.js";
 import { cn, styles } from "../styles.js";
 
 type UploadStatus = "idle" | "pending" | "failed";
+const noSubscribe = () => () => {};
 
 /** 上传过程状态; 只有最后一次选择的文件的结果会写回. */
 function useUpload(props: HtmlFieldProps<string>) {
 	const [status, setStatus] = useState<UploadStatus>("idle");
-	const latest = useRef(0);
-	const onChange = useRef(props.onChange);
-	onChange.current = props.onChange;
-	useEffect(() => {
-		// 卸载后作废进行中的上传, 避免向已不存在的字段写回.
+	const store = useContext(FormContext)?.store;
+	const pending = useRef<
+		| {
+				path: string;
+				store: FormStore | undefined;
+				edit: ReturnType<FormStore["trackEdit"]> | undefined;
+				value: unknown;
+		  }
+		| undefined
+	>(undefined);
+	const latest = useRef({ props, store });
+	latest.current = { props, store };
+	const valid = (request: NonNullable<typeof pending.current>): boolean =>
+		pending.current === request &&
+		request.path === latest.current.props.dataPath &&
+		request.store === latest.current.store &&
+		(request.edit?.isCurrent() ?? Object.is(request.value, latest.current.props.value));
+	const current = useExternalValue(
+		store?.subscribe ?? noSubscribe,
+		() => pending.current === undefined || valid(pending.current)
+	);
+	const cancel = () => {
+		pending.current?.edit?.release();
+		pending.current = undefined;
+		setStatus("idle");
+	};
+	useLayoutEffect(() => {
 		return () => {
-			latest.current += 1;
+			pending.current?.edit?.release();
+			pending.current = undefined;
 		};
 	}, []);
 	const upload = props.adapters.upload;
 	const start = (file: File) => {
 		if (upload === undefined) return;
-		const ticket = ++latest.current;
+		pending.current?.edit?.release();
+		const ticket = {
+			path: props.dataPath,
+			store,
+			edit: store?.trackEdit(props.dataPath),
+			value: props.value,
+		};
+		pending.current = ticket;
 		setStatus("pending");
 		let request: Promise<string>;
 		try {
@@ -29,19 +69,17 @@ function useUpload(props: HtmlFieldProps<string>) {
 		} catch {
 			request = Promise.reject(new Error("upload threw"));
 		}
-		request.then(
-			url => {
-				if (ticket !== latest.current) return;
-				setStatus("idle");
-				onChange.current(url);
-			},
-			() => {
-				if (ticket !== latest.current) return;
-				setStatus("failed");
-			}
-		);
+		const finish = (url?: string) => {
+			if (pending.current !== ticket) return;
+			const write = valid(ticket);
+			ticket.edit?.release();
+			pending.current = undefined;
+			setStatus(write && url === undefined ? "failed" : "idle");
+			if (write && url !== undefined) latest.current.props.onChange(url);
+		};
+		request.then(finish, () => finish());
 	};
-	return { enabled: upload !== undefined, status, start };
+	return { enabled: upload !== undefined, status: current ? status : "idle", start, cancel };
 }
 
 function acceptOf(
@@ -60,7 +98,7 @@ function ResourceInput(
 	}
 ) {
 	const COPY = useCopy();
-	const { enabled, status, start } = useUpload(props);
+	const { enabled, status, start, cancel } = useUpload(props);
 	const picker = useRef<HTMLInputElement>(null);
 	const pickDisabled = props.mode === "disabled" || status === "pending";
 	const statusId = `${props.id}-upload-status`;
@@ -72,9 +110,10 @@ function ResourceInput(
 				type="url"
 				className={cn("jotl-input jotl-url", styles.input, styles.resourceInput)}
 				value={url}
-				onChange={(e: ChangeEvent<HTMLInputElement>) =>
-					props.onChange(e.target.value === "" ? undefined : e.target.value)
-				}
+				onChange={(e: ChangeEvent<HTMLInputElement>) => {
+					cancel();
+					props.onChange(e.target.value === "" ? undefined : e.target.value);
+				}}
 			/>
 			{enabled && props.mode !== "view" && (
 				<>

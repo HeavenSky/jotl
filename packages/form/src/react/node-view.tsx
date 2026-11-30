@@ -241,7 +241,16 @@ function NodeViewImpl(props: NodeTarget) {
 		decoratorName === undefined
 			? undefined
 			: (registry.get(decoratorName) ?? registry.get(DECORATOR_WIDGET));
-	const Decorator = decoratorRegistration?.component as ReactWidgetComponent | undefined;
+	const loadedDecorator = useLoadedComponent(decoratorRegistration).state;
+	const DefaultDecorator = registry.get(DECORATOR_WIDGET)?.component as
+		| ReactWidgetComponent
+		| undefined;
+	const Decorator =
+		loadedDecorator.status === "loaded"
+			? loadedDecorator.component
+			: loadedDecorator.status === "static"
+				? decoratorRegistration?.component
+				: DefaultDecorator;
 
 	const usesMinimal = choice.name === DEGRADE_TARGETS.minimalJson;
 	const ownDisplay = OWN_ERROR_KINDS.has(kind) || usesMinimal || asEntry;
@@ -280,9 +289,16 @@ function NodeViewImpl(props: NodeTarget) {
 		return [f8, ...ownerErrors];
 	}, [COPY, ctx.locale, label, mismatched, ownerErrors, path, target]);
 
-	const events: DegradeEvent[] = [];
-	const event = (e: Omit<DegradeEvent, "dataPath" | "schemaPointer">): void => {
-		events.push({ ...e, dataPath: path, schemaPointer: node.schemaPointer });
+	type Registration = WidgetRegistration<ReactWidgetComponent>;
+	const events: { info: DegradeEvent; registration: Registration | undefined }[] = [];
+	const event = (
+		e: Omit<DegradeEvent, "dataPath" | "schemaPointer">,
+		registration?: Registration
+	): void => {
+		events.push({
+			info: { ...e, dataPath: path, schemaPointer: node.schemaPointer },
+			registration,
+		});
 	};
 	for (const d of node.degraded)
 		event(
@@ -291,12 +307,15 @@ function NodeViewImpl(props: NodeTarget) {
 				: { code: d.reason, from: d.from, to: node.widget }
 		);
 	if (loadFailed)
-		event({
-			code: "F9",
-			from: first.name,
-			to: originalChoice.name,
-			error: (loaded.state as { error: unknown }).error,
-		});
+		event(
+			{
+				code: "F9",
+				from: first.name,
+				to: originalChoice.name,
+				error: (loaded.state as { error: unknown }).error,
+			},
+			first.registration
+		);
 	if (mismatched) event({ code: "F8", from: originalChoice.name, to: choice.name });
 	if (
 		usesMinimal &&
@@ -312,19 +331,30 @@ function NodeViewImpl(props: NodeTarget) {
 			to: decoratorRegistration === undefined ? DEGRADE_TARGETS.none : DECORATOR_WIDGET,
 		});
 	}
+	if (loadedDecorator.status === "failed") {
+		event(
+			{
+				code: "F9",
+				from: decoratorName ?? DECORATOR_WIDGET,
+				to: DefaultDecorator === undefined ? DEGRADE_TARGETS.none : DECORATOR_WIDGET,
+				error: loadedDecorator.error,
+			},
+			decoratorRegistration
+		);
+	}
 	// 去重键不含数据路径: 数组元素移动后同一实例换了路径, 已报过的事件不再按新路径重报.
-	const eventKey = events.map(degradeKey).join("\n");
-	const reported = useRef(new Set<string>());
+	const eventKey = events.map(({ info }) => degradeKey(info)).join("\n");
+	const reported = useRef(new Map<string, Registration | undefined>());
 	const pending = useRef(events);
 	pending.current = events;
 	useEffect(() => {
-		for (const e of pending.current) {
-			const key = degradeKey(e);
-			if (reported.current.has(key)) continue;
-			reported.current.add(key);
-			ctx.report(e);
+		for (const { info, registration } of pending.current) {
+			const key = degradeKey(info);
+			if (reported.current.has(key) && reported.current.get(key) === registration) continue;
+			reported.current.set(key, registration);
+			ctx.report(info);
 		}
-	}, [ctx, eventKey]);
+	}, [ctx, eventKey, first.registration, decoratorRegistration]);
 
 	const nextAfter = (name: string, extraSkip: string[] = []): string =>
 		choose(ctx, chain, new Set([...failed, name, ...extraSkip]), true).name;

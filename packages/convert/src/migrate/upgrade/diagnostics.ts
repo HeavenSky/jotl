@@ -167,11 +167,6 @@ export const UPGRADE_DIAGNOSTICS = {
 		message: 'nullable: true 改写为类型数组, 加入 "null"',
 		en: 'nullable: true rewritten to a type array including "null"',
 	},
-	JOTL3125: {
-		severity: "info",
-		message: "nullable: true 时在 enum 中加入 null",
-		en: "nullable: true; added null to enum",
-	},
 	JOTL3126: {
 		severity: "info",
 		message: "没有 type 时 nullable 无作用, 已移除",

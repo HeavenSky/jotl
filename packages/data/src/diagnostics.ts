@@ -128,6 +128,11 @@ export const DATA_DIAGNOSTICS = {
 		message: "{label} 不符合存储格式 {format}",
 		en: "{label} does not match the storage format {format}",
 	},
+	JOTL4026: {
+		severity: "error",
+		message: "无法填补元组中的此位置并保留后续项",
+		en: "Cannot fill this tuple position while retaining later items",
+	},
 	JOTL4099: {
 		severity: "error",
 		message: "{label} 校验失败: {detail}",

@@ -28,7 +28,7 @@ export const compileCommand: Command = {
 		const typiaTags = args.flags.has("typia-tags");
 		assertTypiaTarget("compile", typiaTags, to);
 		assertOutputDistinct("compile", ctx.io, out, [file]);
-		const config = configResolver("compile", ctx, args);
+		const config = configResolver("compile", ctx, args, out);
 
 		const text = readInput(ctx, file);
 		if (text === undefined) return;

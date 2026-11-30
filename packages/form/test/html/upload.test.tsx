@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { FileWidget, ImageWidget } from "../../src/html/index.js";
 import { ERROR, fieldProps, MODES } from "./helpers.js";
+import { byPath, renderForm } from "../react/helpers.js";
 
 const urlInput = () => document.getElementById("f") as HTMLInputElement;
 const fileInput = () => document.querySelector<HTMLInputElement>('input[type="file"]');
@@ -23,6 +24,40 @@ function deferred<T>() {
 	});
 	return { promise, resolve, reject };
 }
+
+it("更换记录、重置及编辑字段都会作废旧上传", async () => {
+	const original = { asset: "https://example.test/original.png" };
+	const replacement = { asset: "https://example.test/record.png" };
+	const edited = { asset: "https://example.test/edited.png" };
+	let next = deferred<string>();
+	const { handle } = renderForm({
+		schema: {
+			type: "object",
+			properties: { asset: { type: "string", format: "uri", "x-ui": { widget: "image" } } },
+		},
+		defaultValue: original,
+		adapters: { upload: () => next.promise },
+	});
+	pick("replace.png");
+	await act(async () => {
+		handle().setValues(replacement);
+		next.resolve("https://example.test/stale.png");
+	});
+	expect(handle().getValues()).toEqual(replacement);
+	next = deferred();
+	pick("reset.png");
+	await act(async () => {
+		handle().reset();
+		next.resolve("https://example.test/stale.png");
+	});
+	expect(handle().getValues()).toEqual(original);
+	next = deferred();
+	pick("edit.png");
+	fireEvent.change(byPath("/asset")!, { target: { value: edited.asset } });
+	await act(async () => next.resolve("https://example.test/stale.png"));
+	expect(handle().getValues()).toEqual(edited);
+	expect(screen.queryByRole("status")).toBeNull();
+});
 
 describe.each([
 	["image", ImageWidget],
