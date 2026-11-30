@@ -2,6 +2,13 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## v0.0.6 2026-11-30 Reliable diagnostics and previews
+
+### Fixed
+
+- Completion, diagnostics and navigation stay aligned with the current document as you edit.
+- The schema, TypeScript and form preview use the updated converters and form controls.
+
 ## v0.0.5 2026-11-27 Data-driven enum options
 
 - Edit `enum[options_from: 'choices']` with completion and syntax highlighting. The form preview reads choices from the current object or data root, displays option labels and validates the stored values.

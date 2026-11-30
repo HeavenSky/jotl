@@ -54,6 +54,8 @@ You need Node 22 or later and an editor whose LSP client can launch a command.
 
 ## What you get
 
+Editor clients get diagnostics and navigation locations against the current text document.
+
 - **Errors appear while you type, with quick fixes.** Compiler diagnostics and unregistered-widget warnings are pushed 200 ms after the last edit, and fixes such as wrapping top-level fields into a root type come as code actions.
 - Completion knows Jotl: components, types declared in the file, metadata keys that apply to the current component, `widget` values that fit the field's data shape, `value_format`, condition `op` and the `<root/>` / `<default/>` markers.
 - See what a field compiles to: hover shows the compiled JSON fragment, and go to definition, find references and the outline work on top-level types.

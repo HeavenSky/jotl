@@ -86,6 +86,8 @@ export default User;
 
 ## 能得到什么
 
+源格式中的结构在目标格式里没有直接对应项时，请将诊断与生成结果一起检查。
+
 - **schema 与 TS 往返互转**：`schemaToTs` 把约束、标题与 `x-ui` 写成 JSDoc 标签，`tsToSchema` 原样还原；见 [JSON Schema 与 TypeScript 互转](docs/ts-conversion.md) 与 [标签协议](docs/tag-protocol.md)。
 - 标签不被 lint 误报：TSDoc 预设与 eslint-plugin-jsdoc 标签表让检查工具认识这些自定义标签；见 [配置 TSDoc 与 ESLint](docs/lint-presets.md)。
 - 可选 typia 输出：`typiaTags: true` 把约束写成 `tags.MaxLength<20>` 这类 typia 类型标签。

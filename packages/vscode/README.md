@@ -68,6 +68,8 @@ You need VS Code 1.101 or later; the Jotl language server is bundled, so nothing
 
 ## What you get
 
+Use the preview diagnostics to check the compiled schema and TypeScript declarations while keeping the original Jotl source open.
+
 - **Mistakes show up while you type.** Diagnostics come with quick fixes, and completion covers widget names, metadata keys, `widget` values, condition `op` values and the `<root/>` / `<default/>` markers.
 - See the output before you ship it: the preview has JSON Schema, TS and Form tabs, and the first two list their own compile and conversion diagnostics. The form is for previewing only and never writes back to the file; the panel follows the light, dark or high-contrast theme.
 - Understand a field without leaving the editor: hover shows its description and the compiled snippet, and Go to Definition, Find All References and the outline work on top-level types.

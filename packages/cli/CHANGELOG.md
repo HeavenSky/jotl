@@ -2,6 +2,13 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## [0.0.5] - 2026-11-30
+
+### Fixed
+
+- Compile, convert, defaults and schema migration handle input paths and configuration errors more consistently.
+- Diagnostics distinguish a failed operation from conversion or migration output you can review.
+
 ## [0.0.4] - 2026-11-06
 
 ### Breaking changes

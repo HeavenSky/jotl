@@ -66,6 +66,8 @@ You need Node 22 or later.
 
 ## Know the limits
 
+Review the migration diagnostics and the generated schema together before replacing a source file.
+
 `jotl` reads Jotl, JSON Schema and TS files and validates JSON data only. To edit Jotl with live checks and a preview, use the [VS Code extension](../vscode/README.md) or plug the [language server](../language-server/README.md) into your editor; to validate data inside an application, call [`@jotl/data`](../data/README.md) instead of spawning the command line.
 
 ## Read more

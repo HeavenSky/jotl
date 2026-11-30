@@ -95,6 +95,8 @@ The package is ESM only, so the script uses the `.mjs` extension.
 
 ## What you get
 
+Reusable definitions are collected in the generated schema while their references remain connected.
+
 - **Schemas with a source map.** `compile` returns the normalized 2020-12 document, a source map from every schema pointer to its source range, the AST, and the default export name.
 - Round trips between JSON Schema and Jotl: `print` writes any 2020-12 schema as canonical Jotl, and `format` reformats source and keeps every comment.
 - Errors as data, never exceptions: every function returns `{ value, diagnostics }`, and each diagnostic has a stable `JOTL` code, a location with 1-based lines and LSP-compatible UTF-16 columns, and a message in English or Chinese.

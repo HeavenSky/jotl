@@ -78,6 +78,8 @@ The package is ESM only, so the script uses the `.mjs` extension.
 
 ## What you get
 
+When a schema uses references, resolve them before relying on defaults or validating migrated data.
+
 - **One readable error per violation.** A type mismatch hides other errors at the same place, a failed union reports one `JOTL4012` with the likely reason, and identical errors are merged.
 - Defaults at the level you need: only explicit `default` values, every required field, or every field; `fillDefaults` completes existing data without overwriting anything.
 - Safe migration of old data: undeclared fields are removed, mismatched types are converted where possible, and every change is listed as a pointer.

@@ -41,6 +41,8 @@ export default function App() {
 
 ## 能得到什么
 
+上传字段与其他控件一样，通过同一份表单状态提供字段值。
+
 - **一份 schema 驱动整个表单。** widget 名、分组、`tabs` 或 `grid` 布局、`visibleIf` 条件和入口摘要都写在 `x-ui` 里，紧挨着它描述的数据；默认值与校验经 `@jotl/data` 取自同一份 schema。见[控制表单数据与校验](docs/form-state.md)。
 - **深层数据也能找得到。** 对象、数组和字典各自打开为一页，带面包屑和逐层错误数；也可以改成单页展开加折叠面板。见[浏览嵌套数据](docs/nested.md)。
 - **只换一个 widget，其余照旧。** 把自己的组件登记到 `switch` 这类内置名下，用 [`@jotl/antd`](../../antd/zh/README.md) 换成 Ant Design，或加载 schema 声明的模块 widget。见[替换与登记 widget](docs/custom-widgets.md)。

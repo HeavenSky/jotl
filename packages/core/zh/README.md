@@ -97,6 +97,8 @@ console.log(JSON.stringify(result.value?.schema, null, 2));
 
 ## 你能得到什么
 
+生成的 Schema 会集中收录可复用定义，并保留指向这些定义的引用。
+
 - **带源码映射的 schema。** `compile` 返回规范化的 2020-12 文档、从每个 schema 指针到源码范围的映射、AST，以及默认导出的类型名。
 - JSON Schema 与 Jotl 互转：`print` 把任意 2020-12 schema 写成规范形 Jotl，`format` 重新排版源码且保留全部注释。
 - 错误是数据，不是异常：每个函数都返回 `{ value, diagnostics }`；每条诊断有稳定的 `JOTL` 代码，位置的行从 1 起、列按 UTF-16 计（与 LSP 一致），消息可选英文或中文。

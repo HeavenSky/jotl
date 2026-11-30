@@ -1,7 +1,7 @@
 {
 	"name": "vscode-jotl",
 	"displayName": "Jotl",
-	"version": "0.0.5",
+	"version": "0.0.6",
 	"private": true,
 	"description": "%extension.description%",
 	"categories": [

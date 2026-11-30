@@ -2,6 +2,13 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## [0.0.5] - 2026-11-30
+
+### Fixed
+
+- Fengdie and OpenAPI migrations report unsupported constructs more clearly and preserve schema structure where supported.
+- TypeScript and JSON Schema conversions produce more consistent value encoding, tags and diagnostics.
+
 ## [0.0.4] - 2026-11-06
 
 ### Breaking changes

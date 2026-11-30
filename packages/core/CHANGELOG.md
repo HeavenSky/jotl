@@ -2,6 +2,12 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## [0.0.6] - 2026-11-30
+
+### Fixed
+
+- Compiling schemas preserves references when definitions move to the root. The lexer handles malformed or ambiguous input more consistently.
+
 ## [0.0.5] - 2026-11-27
 
 - Compile and print `enum[options_from: 'choices']` for both single and multiple selection. The compiled schema stores the source path in `x-enumFrom`, on `items` for multiple selection. [Enum syntax](../../docs/spec/jotl.md#enums)

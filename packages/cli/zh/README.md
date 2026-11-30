@@ -68,6 +68,8 @@ home.json: 未通过
 
 ## 适用边界
 
+替换源文件前，请同时检查迁移诊断和生成的 Schema。
+
 `jotl` 只读 Jotl、JSON Schema 与 TS 文件，只校验 JSON 数据。要在编辑时实时检查和预览 Jotl，用 [VS Code 插件](../../vscode/zh/README.md)，或把[语言服务](../../language-server/zh/README.md)接进你的编辑器；要在应用内校验数据，直接调用 [`@jotl/data`](../../data/zh/README.md)，不要另起命令行进程。
 
 ## 进一步阅读

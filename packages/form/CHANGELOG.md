@@ -2,6 +2,12 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## [0.0.7] - 2026-11-30
+
+### Fixed
+
+- Upload fields and React forms keep their values and state consistent as fields are edited or rendered again.
+
 ## [0.0.6] - 2026-11-27
 
 - Selects, radio groups and checkbox groups update as the source array changes. Editing a label preserves the selection. Removing a selected value keeps it in the form until the user chooses again, and validation identifies the stale value. [Dynamic enum example](../../docs/spec/jotl.md#enums)

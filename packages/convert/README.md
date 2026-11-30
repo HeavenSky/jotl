@@ -84,6 +84,8 @@ Passing this text to `tsToSchema` from `@jotl/convert/from-ts` returns a schema 
 
 ## What you get
 
+Review the diagnostics alongside generated output when a source construct has no direct equivalent in the target format.
+
 - **Round trip between schema and TS**: `schemaToTs` writes constraints, titles and `x-ui` as JSDoc tags, and `tsToSchema` restores them; see [Convert between JSON Schema and TypeScript](docs/ts-conversion.md) and the [tag protocol](docs/tag-protocol.md).
 - Lint-clean tags: a TSDoc preset and an eslint-plugin-jsdoc tag list stop linters from flagging the custom tags; see [Configure TSDoc and ESLint](docs/lint-presets.md).
 - Optional typia output: `typiaTags: true` writes constraints as typia type tags such as `tags.MaxLength<20>`.

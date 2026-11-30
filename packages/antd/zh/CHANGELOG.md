@@ -2,6 +2,12 @@
 
 [English](../CHANGELOG.md) · **简体中文**
 
+## [0.0.6] - 2026-11-30
+
+### 修复
+
+- Ant Design 的选择类和输入类控件会一致地处理选项值与字段更新。
+
 ## [0.0.5] - 2026-11-27
 
 - Ant Design 的 Select、Radio 和 Checkbox 支持从表单数据读取选项，显示 `label` 并写回原始 `value`。重新多选时会移除已从来源清单删除的值。[枚举语法](../../../zh/docs/spec/jotl.md#枚举)
