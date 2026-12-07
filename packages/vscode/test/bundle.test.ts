@@ -269,18 +269,22 @@ describe("预览脚本与 x-ui 校验产物", () => {
 		expect(extension).toContain('"preview-form.css"');
 		expect(extension).toContain('"jotl/preview"');
 		const commands = contributes().commands.map(c => c.command);
-		expect(commands).toEqual(["jotl.showPreview"]);
+		expect(commands).toEqual(["jotl.showPreview", "jotl.importSchemaUrl"]);
 		for (const command of commands) expect(extension).toContain(`"${command}"`);
 	});
 
-	it("预览命令出现在 jotl 编辑器的标题栏与命令面板中", () => {
+	it("标题栏预览入口覆盖 Jotl 与 JSON Schema 文件，命令面板覆盖 JSON 编辑器", () => {
 		const { commands, menus } = contributes();
 		expect(commands[0]!.icon).toBeDefined();
 		expect(menus["editor/title"]).toEqual([
-			{ command: "jotl.showPreview", when: "editorLangId == jotl", group: "navigation" },
+			{
+				command: "jotl.showPreview",
+				when: "editorLangId == jotl || editorLangId == json && resourceFilename =~ /\\.schema\\.json$/",
+				group: "navigation",
+			},
 		]);
 		expect(menus.commandPalette).toEqual([
-			{ command: "jotl.showPreview", when: "editorLangId == jotl" },
+			{ command: "jotl.showPreview", when: "editorLangId == jotl || editorLangId == json" },
 		]);
 	});
 

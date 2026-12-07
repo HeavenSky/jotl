@@ -1,12 +1,11 @@
 // 纯函数: Jotl 源码编译为 JSON Schema 文本, schema 生成 TS 文本, 两者的诊断统一换算成源码行列;
 // fengdie DSL schema 先经 `migrateFengdie` 迁移为 Jotl 再编译, 迁移诊断直接定位在其源码上.
-import { migrateFengdie, fengdieJsonFeature } from "@jotl/convert";
-import { compile, getLocale, parse, type CompileOptions } from "@jotl/core";
+import { migrateFengdie, fengdieJsonFeature, parseSchemaPreview } from "@jotl/convert";
+import { compile, getLocale, parse, print, type CompileOptions } from "@jotl/core";
 import {
 	parentPointer,
 	type Diagnostic,
 	type JsonSchema,
-	type JsonSchemaObject,
 	type Result,
 	type Severity,
 	type SourceMap,
@@ -38,19 +37,20 @@ export interface PlaygroundDiagnostic {
 }
 
 export interface CompiledSchema {
-	schema: JsonSchemaObject;
+	schema: JsonSchema;
 	schemaText: string;
 	sourceMap: SourceMap;
 	/** 默认导出的类型名, 生成 TS 时传入. */
 	defaultExport?: string;
 	/** schema 来自凤蝶迁移产物, sourceMap 对应迁移生成的 Jotl 而非编辑器内容. */
 	fengdie?: boolean;
-	/** fengdie 输入迁移出的 Jotl 源码, 供「迁移后 Jotl」页签展示与复制. */
-	migratedJotl?: string;
+	/** 由凤蝶或 JSON Schema 生成的 Jotl 源码。 */
+	jotlText?: string;
 }
 
 export interface CompileReport {
 	source: string;
+	jsonSchema?: boolean;
 	/** 输入被识别为 fengdie DSL schema, source 仍是凤蝶原文, 编译用的是迁移产物. */
 	fengdie?: boolean;
 	/** 有 error 级诊断时缺省. */
@@ -180,10 +180,31 @@ export function compileSource(source: string, options: CompileOptions = {}): Com
 			schemaText: formatSchema(schema),
 			sourceMap: result.value.sourceMap,
 			fengdie: true,
-			migratedJotl: migrated.jotl,
+			jotlText: migrated.jotl,
 		};
 		if (defaultExport !== undefined) output.defaultExport = defaultExport;
 		return { source, fengdie: true, output, diagnostics };
+	}
+	if (/^\s*(?:\{|(?:true|false)\s*$)/.test(source)) {
+		const result = parseSchemaPreview(source, PLAYGROUND_FILE);
+		const diagnostics = result.diagnostics.map(d => toPlayground(d, "schema", undefined));
+		const schema = result.value;
+		if (schema === undefined) return { source, jsonSchema: true, diagnostics };
+		const jotl = print(schema);
+		return {
+			source,
+			jsonSchema: true,
+			diagnostics: [
+				...diagnostics,
+				...jotl.diagnostics.map(d => toPlayground(d, "jotl", undefined)),
+			],
+			output: {
+				schema,
+				schemaText: formatSchema(schema),
+				sourceMap: new Map(),
+				...(jotl.value === undefined ? {} : { jotlText: jotl.value }),
+			},
+		};
 	}
 	let result: ReturnType<typeof compile>;
 	try {

@@ -425,6 +425,9 @@ importers:
 
   packages/vscode:
     devDependencies:
+      '@jotl/convert':
+        specifier: workspace:*
+        version: link:../convert
       '@jotl/form':
         specifier: workspace:*
         version: link:../form

@@ -3,12 +3,13 @@ import {
 	type Diagnostic,
 	type JsonPointer,
 	parentPointer,
+	print,
 	type Severity,
 	type SourceMap,
 	type XUiWidgetModule,
 } from "@jotl/core";
 import { compile } from "@jotl/core";
-import { schemaToTs } from "@jotl/convert";
+import { parseSchemaPreview, schemaToTs } from "@jotl/convert";
 import { collectJotlDiagnostics } from "./document-diagnostics.js";
 import { compileOptions, type LanguageServiceOptions } from "./options.js";
 import type { ProjectConfig } from "./project-config.js";
@@ -19,6 +20,8 @@ export const PREVIEW_CONFIG_CHANGED_METHOD = "jotl/configChanged";
 
 export interface PreviewParams {
 	textDocument: { uri: string };
+	/** JSON 文档由宿主按需发送，不加入 Jotl 语言服务的文档同步。 */
+	schemaText?: string;
 }
 
 export interface PreviewDiagnostic {
@@ -41,6 +44,7 @@ export interface PreviewContent {
 	typescript: string | undefined;
 	/** `schemaToTs` 的诊断; 编译失败时为空. */
 	typescriptDiagnostics: PreviewDiagnostic[];
+	jotl?: { text: string | undefined; diagnostics: PreviewDiagnostic[] };
 	/** 文档所属 jotl.config.json 的绝对路径; 没有时为 undefined. */
 	configFile: string | undefined;
 	/** 配置文件中的模块声明; `module` 原样保留, 相对路径按 `configFile` 所在目录解析. */
@@ -114,5 +118,24 @@ export function getPreview(
 		diagnostics,
 		typescript: ts.value,
 		typescriptDiagnostics: ts.diagnostics.map(d => toPreviewDiagnostic(d, compiled.sourceMap)),
+	};
+}
+
+export function getJsonSchemaPreview(text: string, uri: string): PreviewContent {
+	const result = parseSchemaPreview(text, uri);
+	const schema = result.value;
+	const typescript = schema === undefined ? undefined : schemaToTs(schema);
+	const jotl = schema === undefined ? undefined : print(schema);
+	const diagnostics = (items: readonly Diagnostic[] = []) =>
+		items.map(diagnostic => toPreviewDiagnostic(diagnostic, undefined));
+	return {
+		uri,
+		schema: schema === undefined ? undefined : JSON.stringify(schema, null, 2),
+		diagnostics: diagnostics(result.diagnostics),
+		typescript: typescript?.value,
+		typescriptDiagnostics: diagnostics(typescript?.diagnostics),
+		jotl: { text: jotl?.value, diagnostics: diagnostics(jotl?.diagnostics) },
+		configFile: undefined,
+		modules: {},
 	};
 }

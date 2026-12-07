@@ -1,6 +1,6 @@
 // 编译与预览的纯函数: 源码到 schema 文本, TS 文本与源码行列诊断; 以及打包进产物的示例集.
 import { schemaToTs } from "@jotl/convert";
-import { isSchemaObject, type JsonSchema, type Result } from "@jotl/core";
+import type { JsonSchema, Result } from "@jotl/core";
 import { describe, expect, it } from "vitest";
 import { isSkipped, listFixtures, readFixture, sortByKey } from "../../../test-utils/fixtures.js";
 import {
@@ -90,12 +90,12 @@ describe("凤蝶迁移", () => {
 		const build = buildPlayground(FENGDIE, schemaToTs);
 		expect(build.report.fengdie).toBe(true);
 		expect(build.report.diagnostics).toEqual([]);
-		// $defs 的值也可能是 boolean, 读取 properties 前先收窄.
-		const root = build.report.output?.schema.$defs?.Root;
-		expect(isSchemaObject(root) ? root.properties?.title : undefined).toMatchObject({
-			type: "string",
-			maxLength: 40,
-			default: "限时活动",
+		expect(build.report.output?.schema).toMatchObject({
+			$defs: {
+				Root: {
+					properties: { title: { type: "string", maxLength: 40, default: "限时活动" } },
+				},
+			},
 		});
 		expect(build.ts?.text).toContain("start?: number;");
 	});
@@ -126,9 +126,26 @@ describe("凤蝶迁移", () => {
 	});
 
 	it("普通 JSON Schema 与 Jotl 源码不进入迁移管线", () => {
-		expect(compileSource('{ "type": "object" }').fengdie).toBeUndefined();
+		const report = compileSource('{ "type": "object" }');
+		expect(report.fengdie).toBeUndefined();
+		expect(report.output?.schema).toMatchObject({ type: "object" });
 		expect(compileSource("A: { a: string }").fengdie).toBeUndefined();
 		expect(compileSource("A: { a: strng }").fengdie).toBeUndefined();
+	});
+
+	it("升级 Draft-07 并从同一份 schema 生成 TS 和 Jotl", () => {
+		const json = JSON.stringify({
+			$schema: "http://json-schema.org/draft-07/schema#",
+			type: "object",
+			properties: { name: { $ref: "#/definitions/Name" } },
+			definitions: { Name: { type: "string" } },
+		});
+		const build = buildPlayground(json, schemaToTs);
+		expect(build.report.output?.schema).toMatchObject({
+			properties: { name: { $ref: "#/$defs/Name" } },
+		});
+		expect(build.ts?.text).toContain("name?: Name;");
+		expect(build.report.output?.jotlText).toContain("name?: Name");
 	});
 
 	it.each([
@@ -301,7 +318,7 @@ describe("示例集", () => {
 		]) {
 			expect(text).toContain(fragment);
 		}
-		expect(build.report.output!.schema.$defs?.["Block"]).toHaveProperty("oneOf");
+		expect(build.report.output?.schema).toHaveProperty(["$defs", "Block", "oneOf"]);
 	});
 
 	it("默认示例存在且可编译", () => {

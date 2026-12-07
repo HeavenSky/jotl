@@ -1057,6 +1057,10 @@ function isInterfaceShape(schema: JsonSchema): schema is JsonSchemaObject {
  * 根资源内的嵌套 `$defs` 先按 `hoistDefs` 提为顶层类型, 诊断位置换回输入中的原位置.
  */
 export function schemaToTs(input: JsonSchema, options: SchemaToTsOptions = {}): Result<string> {
+	if (typeof input === "boolean")
+		return ok(
+			`${l10n(GENERATED_HEADER, GENERATED_HEADER_EN)}\n\nexport type Root = ${input ? "unknown" : "never"};\n\nexport default Root;\n`
+		);
 	if (!isSchemaObject(input))
 		return fail([
 			tsDiagnostic("JOTL2001", undefined, { location: { kind: "pointer", pointer: "" } }),

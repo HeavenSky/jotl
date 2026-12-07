@@ -2,12 +2,14 @@
 // 设置 `jotl.preview.loadWidgetModules` 开启时把扩展组件模块的来源放进 CSP 与 localResourceRoots;
 // 再开启 `jotl.preview.allowModuleStyles` 时 CSP 另放行模块自带的样式.
 import { dirname } from "node:path";
-import type { PreviewContent } from "@jotl/language-server";
+import { loadSchemaUrl } from "@jotl/convert/schema-url";
+import type { PreviewContent, PreviewParams } from "@jotl/language-server";
 import {
 	commands,
 	type Disposable,
 	env,
 	l10n,
+	ProgressLocation,
 	type TextDocument,
 	Uri,
 	ViewColumn,
@@ -29,18 +31,20 @@ import { createPreviewText, formatText, type PreviewText } from "./preview-text.
 
 /** 必须等于 package.json 中 `contributes.commands` 声明的命令名. */
 export const SHOW_PREVIEW_COMMAND = "jotl.showPreview";
+export const IMPORT_SCHEMA_URL_COMMAND = "jotl.importSchemaUrl";
 export const PREVIEW_VIEW_TYPE = "jotl.preview";
 /** 必须等于打包脚本中预览脚本与表单样式的输出目录与文件名. */
 const SCRIPT_DIR = "dist";
 const SCRIPT_FILE = "preview.js";
 const FORM_STYLE_FILE = "preview-form.css";
 const LANGUAGE_ID = "jotl";
+const SCHEMA_LANGUAGE_ID = "json";
 const UPDATE_DELAY_MS = 200;
 const CONFIGURATION_SECTION = "jotl";
 /** 必须等于 package.json 中 `contributes.configuration` 声明的设置名(去掉 `jotl.` 前缀). */
 const ALLOW_MODULE_STYLES_SETTING = "preview.allowModuleStyles";
 
-export type RequestPreview = (uri: string) => Promise<PreviewContent | null>;
+export type RequestPreview = (params: PreviewParams) => Promise<PreviewContent | null>;
 export type Log = (message: string) => void;
 /** 订阅语言服务处理完 jotl.config.json 变更后的通知. */
 export type OnConfigChanged = (listener: () => void) => Disposable;
@@ -70,7 +74,10 @@ class PreviewController implements Disposable {
 				const document = editor?.document;
 				if (
 					this.panel !== undefined &&
-					document?.languageId === LANGUAGE_ID &&
+					document !== undefined &&
+					(document.languageId === LANGUAGE_ID ||
+						(document.languageId === SCHEMA_LANGUAGE_ID &&
+							document.fileName.endsWith(".schema.json"))) &&
 					document !== this.document
 				)
 					this.show(document, false);
@@ -179,7 +186,9 @@ class PreviewController implements Disposable {
 		content: PreviewContent
 	): { modules: PreviewModules; styles: boolean; roots: Uri[]; imports: Record<string, string> } {
 		const configuration = workspace.getConfiguration(CONFIGURATION_SECTION, document.uri);
-		const load = configuration.get<boolean>(LOAD_WIDGET_MODULES_SETTING, false) === true;
+		const load =
+			document.languageId === LANGUAGE_ID &&
+			configuration.get<boolean>(LOAD_WIDGET_MODULES_SETTING, false) === true;
 		const { webview } = panel;
 		const isFile = document.uri.scheme === "file";
 		const documentDir = isFile ? dirname(document.uri.fsPath) : undefined;
@@ -259,7 +268,12 @@ class PreviewController implements Disposable {
 		const sequence = ++this.sequence;
 		let message: ToWebview;
 		try {
-			const content = await this.request(document.uri.toString());
+			const content = await this.request({
+				textDocument: { uri: document.uri.toString() },
+				...(document.languageId === SCHEMA_LANGUAGE_ID
+					? { schemaText: document.getText() }
+					: {}),
+			});
 			if (content === null) {
 				message = {
 					type: "unavailable",
@@ -330,16 +344,67 @@ export function registerPreview(
 ): Disposable[] {
 	const text = createPreviewText(l10n);
 	const controller = new PreviewController(extensionUri, request, log, text, onConfigChanged);
+	let pendingImport: AbortController | undefined;
 	const command = commands.registerCommand(SHOW_PREVIEW_COMMAND, async (resource?: unknown) => {
 		const document =
 			resource instanceof Uri
 				? await workspace.openTextDocument(resource)
 				: window.activeTextEditor?.document;
-		if (document?.languageId !== LANGUAGE_ID) {
+		if (document?.languageId !== LANGUAGE_ID && document?.languageId !== SCHEMA_LANGUAGE_ID) {
 			void window.showInformationMessage(text.notJotl);
 			return;
 		}
+		pendingImport?.abort();
 		controller.show(document);
 	});
-	return [controller, command];
+	const urlCommand = commands.registerCommand(
+		IMPORT_SCHEMA_URL_COMMAND,
+		async (url?: unknown) => {
+			const address =
+				typeof url === "string"
+					? url
+					: await window.showInputBox({ prompt: text.schemaUrlPrompt });
+			if (address === undefined) return;
+			pendingImport?.abort();
+			const attempt = new AbortController();
+			pendingImport = attempt;
+			try {
+				const result = await window.withProgress(
+					{
+						location: ProgressLocation.Notification,
+						title: text.schemaImporting,
+						cancellable: true,
+					},
+					async (_, token) => {
+						if (token.isCancellationRequested) attempt.abort();
+						const subscription = token.onCancellationRequested(() => attempt.abort());
+						try {
+							return await loadSchemaUrl(address, attempt.signal);
+						} finally {
+							subscription.dispose();
+						}
+					}
+				);
+				if (attempt.signal.aborted) return;
+				if ("error" in result) {
+					void window.showErrorMessage(
+						result.error === "http"
+							? formatText(text.schemaImportErrors.http, result.status)
+							: text.schemaImportErrors[result.error]
+					);
+					return;
+				}
+				const document = await workspace.openTextDocument({
+					language: SCHEMA_LANGUAGE_ID,
+					content: result.text,
+				});
+				if (attempt.signal.aborted) return;
+				await window.showTextDocument(document);
+				if (!attempt.signal.aborted) controller.show(document);
+			} finally {
+				if (pendingImport === attempt) pendingImport = undefined;
+			}
+		}
+	);
+	return [controller, command, urlCommand, { dispose: () => pendingImport?.abort() }];
 }

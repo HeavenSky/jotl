@@ -14,7 +14,10 @@ import type { OutputTab } from "../src/output-tabs.js";
 import { CONFIG_STORAGE_KEY, LOCALE_STORAGE_KEY, SOURCE_STORAGE_KEY } from "../src/storage.js";
 import { offsetAt } from "../src/text-position.js";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 // jsdom 的 navigator.language 是 en-US; 除语言用例外都按中文界面断言.
 beforeEach(() => {
 	localStorage.clear();
@@ -51,6 +54,61 @@ function renderWith(source: string) {
 function type(source: string) {
 	fireEvent.change(editor(), { target: { value: source } });
 }
+
+describe("JSON Schema 导入", () => {
+	const schema = JSON.stringify({
+		type: "object",
+		properties: { email: { $ref: "#/$defs/Email" } },
+		required: ["email"],
+		$defs: { Email: { type: "string", format: "email", title: "地址" } },
+		"x-ui": { widgets: { Remote: { module: "https://example.com/widget.js" } } },
+	});
+
+	it("直接粘贴 JSON，渲染引用字段并生成 TS 和 Jotl，但不加载 schema 声明的模块", async () => {
+		renderWith(VALID);
+		type(schema);
+		expect((await findInPanel("form", /地址/)).getAttribute("type")).toBe("email");
+		expect(screen.queryByTestId("schema-modules")).toBeNull();
+		fireEvent.click(screen.getByRole("tab", { name: COPY.tabs.ts }));
+		expect(screen.getByTestId("ts-output").textContent).toContain("email: Email;");
+		fireEvent.click(screen.getByRole("tab", { name: COPY.tabs.jotl }));
+		expect(screen.getByTestId("migrated-jotl").textContent).toContain("email: Email");
+	});
+
+	it("通过 URL 下载后将 JSON 交给同一预览流程", async () => {
+		const fetch = vi.fn().mockResolvedValue(new Response(schema));
+		vi.stubGlobal("fetch", fetch);
+		renderWith(VALID);
+		fireEvent.change(screen.getByLabelText(COPY.importSchema.url), {
+			target: { value: "https://example.com/profile.schema.json" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: COPY.importSchema.load }));
+		expect((await findInPanel("form", /地址/)).getAttribute("type")).toBe("email");
+		expect(fetch).toHaveBeenCalledWith(
+			new URL("https://example.com/profile.schema.json"),
+			expect.objectContaining({ credentials: "omit", signal: expect.any(AbortSignal) })
+		);
+		expect((screen.getByLabelText(COPY.sources.json) as HTMLTextAreaElement).value).toBe(
+			schema
+		);
+	});
+
+	it("编辑源码会取消正在下载的内容，慢响应不能覆盖编辑", async () => {
+		let finish!: (response: Response) => void;
+		const fetch = vi.fn(() => new Promise<Response>(resolve => (finish = resolve)));
+		vi.stubGlobal("fetch", fetch);
+		renderWith(VALID);
+		fireEvent.change(screen.getByLabelText(COPY.importSchema.url), {
+			target: { value: "https://example.com/slow.json" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: COPY.importSchema.load }));
+		const next = "New: { title(新字段): string }";
+		type(next);
+		await act(async () => finish(new Response(schema)));
+		expect(editor().value).toBe(next);
+		expect(localStorage.getItem(SOURCE_STORAGE_KEY)).toBe(next);
+	});
+});
 
 describe("编辑与预览", () => {
 	it("输入源码后防抖编译, 表单页签出现新字段, 当前数据显示在表单旁", async () => {

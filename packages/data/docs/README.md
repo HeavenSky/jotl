@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/README.md)
 
-Pick the page for what you want to do. For installation and a first run, see [Quick start](../README.md#validate-your-first-object).
+Pick the page for what you want to do. For installation and a first run, see [Backend validation](../../../docs/integration.md#validate-on-the-backend).
 
 | You want to                                                                       | Read                                        |
 | --------------------------------------------------------------------------------- | ------------------------------------------- |

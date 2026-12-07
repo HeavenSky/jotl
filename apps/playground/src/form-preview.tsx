@@ -16,6 +16,7 @@ import { CodeBlock } from "./highlight.js";
 export interface FormPreviewProps {
 	schema: JsonSchema;
 	locale: Locale;
+	allowSchemaModules: boolean;
 	/** jotl.config.json 登记了模块时的注册表; 缺省用默认注册表. */
 	registry?: ReactRegistry;
 	onDegrade(event: DegradeEvent): void;
@@ -51,11 +52,23 @@ type Layout = "nested" | "flat";
 type InitialData = "defaults" | "mock";
 
 /** schema 变化时由调用方换 key 重新挂载, 表单数据随之回到默认值; 切换初始数据来源时同样重新挂载. */
-export function FormPreview({ schema, locale, registry, onDegrade }: FormPreviewProps) {
+export function FormPreview({
+	schema,
+	locale,
+	allowSchemaModules,
+	registry,
+	onDegrade,
+}: FormPreviewProps) {
 	const COPY = useCopy();
 	const baseUrl = moduleBaseUrl();
-	const schemaModules = useMemo(() => ({ baseUrl }), [baseUrl]);
-	const moduleUrls = useMemo(() => schemaModuleUrls(schema, baseUrl), [schema, baseUrl]);
+	const schemaModules = useMemo(
+		() => (allowSchemaModules ? { baseUrl } : false),
+		[allowSchemaModules, baseUrl]
+	);
+	const moduleUrls = useMemo(
+		() => (allowSchemaModules ? schemaModuleUrls(schema, baseUrl) : []),
+		[allowSchemaModules, schema, baseUrl]
+	);
 	const form = useRef<JotlFormHandle>(null);
 	const [data, setData] = useState<unknown>(undefined);
 	const [submitted, setSubmitted] = useState<{ value: unknown } | undefined>(undefined);

@@ -10,34 +10,34 @@
 
 ## 看看渲染结果
 
+这个表单会显示预填了 `Ada` 的必填文本字段 `Name`，以及提交和重置按钮。
+
 ```tsx
-import { JotlForm, type JotlFormProps } from "@jotl/form";
+import { JotlForm } from "@jotl/form";
 import "@jotl/form/style.css";
 
-const schema: JotlFormProps["schema"] = {
-	type: "object",
-	properties: {
-		title: { type: "string", title: "Title", maxLength: 20 },
-		status: { enum: ["draft", "published"], title: "Status", "x-ui": { widget: "radio" } },
-		featured: { type: "boolean", title: "Featured", default: false },
-	},
-	required: ["title"],
-};
-
 export default function App() {
-	return <JotlForm schema={schema} locale="en" onSubmit={value => console.log(value)} />;
+	return (
+		<JotlForm
+			schema={{
+				type: "object",
+				properties: { name: { type: "string", title: "Name", default: "Ada" } },
+				required: ["name"],
+			}}
+		/>
+	);
 }
 ```
 
-页面上依次出现：标签为 Title、带必填标记的文本框，Status 的单选组，Featured 的开关（取默认值 `false`），以及 Submit 和 Reset 按钮。Title 为空时提交，错误显示在该字段下方，不调用 `onSubmit`；校验通过时在控制台打印表单值。
-
 ## 把表单跑起来
 
-1. 新建 React 应用：`pnpm create vite my-form --template react-ts`
-2. 安装本包：`cd my-form && pnpm add @jotl/form`
-3. 把上面的示例存为 `src/App.tsx`，运行 `pnpm dev` 并打开输出的地址。
+在已有的 React 应用中安装渲染器。
 
-`react` 是可选的 peer 依赖（16.8 到 19），见 [React 版本兼容](docs/react-compat.md)。
+```sh
+pnpm add @jotl/form
+```
+
+将示例保存为 `src/App.tsx`，在应用中打开表单。支持的 React 版本见[兼容性说明](docs/react-compat.md)。要生成共享 schema 并用于编辑与只读展示，见[应用接入指南](../../../zh/docs/integration.md#生成并共享-schema)。
 
 ## 能得到什么
 

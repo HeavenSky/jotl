@@ -6,6 +6,8 @@
 
 Jotl 源码编译为 JSON Schema 2020-12 文档。`x-ui` 的取值语义与渲染约定见 [x-ui 规范](x-ui.md)，关键字在 JSON Schema 与 TS 中的对应见[关键字对照](keyword-mapping.md)。
 
+要将编译出的 schema 接到前端和后端，见[应用接入指南](../integration.md#生成并共享-schema)。
+
 ## 示例
 
 ```jotl

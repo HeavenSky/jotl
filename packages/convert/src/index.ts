@@ -9,3 +9,4 @@ export {
 export { TS_DIAGNOSTICS, tsDiagnostic, type TsDiagnosticCode } from "./ts/diagnostics.js";
 export { CUSTOM_TAGS, type CustomTagDefinition, type TagSyntax } from "./ts/tags.js";
 export * from "./migrate/index.js";
+export { parseSchemaPreview } from "./schema-preview.js";

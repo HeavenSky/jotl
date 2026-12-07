@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/README.md)
 
-Find the page for what you want to do. For what Jotl is and a first compile, see the [README](../README.md); for how to use a single package, see its README, linked from the README's package table.
+Start with [Jotl overview and integration](integration.md) to learn what Jotl does, compile a schema, render a React form and read-only view, and validate data on the backend.
 
 | I want to                                                                                                                 | Read                                        |
 | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |

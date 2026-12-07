@@ -22,6 +22,10 @@
 			"types": "./dist/from-ts.d.ts",
 			"import": "./dist/from-ts.js"
 		},
+		"./schema-url": {
+			"types": "./dist/schema-url.d.ts",
+			"import": "./dist/schema-url.js"
+		},
 		"./eslint": {
 			"types": "./dist/eslint.d.ts",
 			"import": "./dist/eslint.js"

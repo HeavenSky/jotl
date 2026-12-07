@@ -49,6 +49,12 @@ export const UPGRADE_DIAGNOSTICS = {
 		message: "不支持的版本: {version}",
 		en: "Unsupported version: {version}",
 	},
+	JOTL3010: { severity: "error", message: "输入不是合法的 JSON", en: "Input is not valid JSON" },
+	JOTL3011: {
+		severity: "error",
+		message: "JSON Schema 的嵌套层数过多，无法生成预览",
+		en: "The JSON Schema is too deeply nested to preview",
+	},
 
 	// 31xx: 逐级改写, 每处一条
 	JOTL3101: { severity: "info", message: "id 改写为 $id", en: "id rewritten to $id" },

@@ -109,6 +109,7 @@ Reusable definitions are collected in the generated schema while their reference
 
 ## Further reading
 
+- [Application integration guide](../../docs/integration.md#build-and-share-the-schema) for generating and sharing the schema used by the form and backend.
 - [Guides](./docs/README.md): compiling and printing, extension components, diagnostics and language, JSON Pointer, schema types
 - [Jotl syntax specification](../../docs/spec/jotl.md) and [`x-ui` specification](../../docs/spec/x-ui.md)
 - [Known limitations](./docs/known-limitations.md): print round trips, depth limit, date formats checked at compile time

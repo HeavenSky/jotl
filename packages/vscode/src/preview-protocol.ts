@@ -23,11 +23,13 @@ export function isToWebview(value: unknown): value is ToWebview {
 	if (value.type === "unavailable") return typeof value.reason === "string";
 	if (value.type !== "update" || !isRecord(value.content)) return false;
 	if (value.modules !== undefined && !isPreviewModules(value.modules)) return false;
-	const { schema, diagnostics, typescript, typescriptDiagnostics } = value.content;
+	const { schema, diagnostics, typescript, typescriptDiagnostics, jotl } = value.content;
 	const optionalString = (v: unknown) => v === undefined || typeof v === "string";
 	return (
 		optionalString(schema) &&
 		optionalString(typescript) &&
+		(jotl === undefined ||
+			(isRecord(jotl) && optionalString(jotl.text) && Array.isArray(jotl.diagnostics))) &&
 		Array.isArray(diagnostics) &&
 		Array.isArray(typescriptDiagnostics)
 	);

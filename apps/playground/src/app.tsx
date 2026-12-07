@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setLocale, type Locale, type Severity } from "@jotl/core";
 import { schemaToTs } from "@jotl/convert";
+import { loadSchemaUrl, type SchemaUrlResult } from "@jotl/convert/schema-url";
 import {
 	allDiagnostics,
 	buildPlayground,
@@ -99,6 +100,10 @@ export function App() {
 	const [state, setState] = useState(() => advance(undefined, build({ source, config })));
 	const [storageOk, setStorageOk] = useState(true);
 	const [sourceTab, setSourceTab] = useState<SourceTab>("source");
+	const [address, setAddress] = useState("");
+	const [loading, setLoading] = useState(false);
+	const [loadError, setLoadError] = useState<Extract<SchemaUrlResult, { error: string }>>();
+	const importRequest = useRef<AbortController>(null);
 	const editor = useRef<EditorHandle>(null);
 	const configEditor = useRef<EditorHandle>(null);
 	const COPY = copyOf(locale);
@@ -119,9 +124,41 @@ export function App() {
 		document.documentElement.lang = locale;
 	}, [locale]);
 
+	useEffect(
+		() => () => {
+			importRequest.current?.abort();
+			importRequest.current = null;
+		},
+		[]
+	);
+
+	const cancelImport = () => {
+		importRequest.current?.abort();
+		importRequest.current = null;
+		setLoading(false);
+		setLoadError(undefined);
+	};
+
 	const updateSource = (next: string) => {
+		cancelImport();
 		setSource(next);
 		setStorageOk(saveSource(next));
+	};
+
+	const importSchema = async () => {
+		cancelImport();
+		const request = new AbortController();
+		importRequest.current = request;
+		setLoading(true);
+		const result = await loadSchemaUrl(address, request.signal);
+		if (importRequest.current !== request) return;
+		importRequest.current = null;
+		setLoading(false);
+		if ("error" in result) {
+			setLoadError(result);
+			return;
+		}
+		updateSource(result.text);
 	};
 
 	const updateConfig = (next: string) => {
@@ -151,7 +188,11 @@ export function App() {
 	const stale = state.current.report.output === undefined && state.lastGood !== undefined;
 	// 当前输入按 fengdie DSL schema 迁移时, 源码页签改标凤蝶.
 	const fengdie = state.current.report.fengdie === true;
-	const sourceLabel = fengdie ? COPY.sources.fengdie : COPY.sources.source;
+	const sourceLabel = fengdie
+		? COPY.sources.fengdie
+		: state.current.report.jsonSchema
+			? COPY.sources.json
+			: COPY.sources.source;
 
 	return (
 		<CopyContext.Provider value={COPY}>
@@ -204,15 +245,53 @@ export function App() {
 							))}
 						</div>
 						{sourceTab === "source" ? (
-							<Editor
-								key="source"
-								ref={editor}
-								label={COPY.editor.label}
-								value={source}
-								onChange={updateSource}
-								markers={markers}
-								{...(pending ? { status: COPY.editor.pending } : {})}
-							/>
+							<>
+								<form
+									className="pg-import-schema"
+									onSubmit={event => {
+										event.preventDefault();
+										void importSchema();
+									}}
+								>
+									<input
+										aria-label={COPY.importSchema.url}
+										placeholder={COPY.importSchema.url}
+										inputMode="url"
+										value={address}
+										onChange={event => {
+											cancelImport();
+											setAddress(event.target.value);
+										}}
+									/>
+									<button
+										type="submit"
+										disabled={loading || address.trim() === ""}
+									>
+										{COPY.importSchema.load}
+									</button>
+									{loading && <p role="status">{COPY.importSchema.loading}</p>}
+									{loadError && (
+										<p className="pg-alert" role="alert">
+											{loadError.error === "http"
+												? COPY.importSchema.http(loadError.status)
+												: COPY.importSchema[loadError.error]}
+										</p>
+									)}
+								</form>
+								<Editor
+									key="source"
+									ref={editor}
+									label={
+										state.current.report.jsonSchema
+											? COPY.sources.json
+											: COPY.editor.label
+									}
+									value={source}
+									onChange={updateSource}
+									markers={markers}
+									{...(pending ? { status: COPY.editor.pending } : {})}
+								/>
+							</>
 						) : (
 							<Editor
 								key="config"

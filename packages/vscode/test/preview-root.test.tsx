@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 预览 webview 界面: 三个页签的切换, Schema 与 TS 文本, JotlForm 渲染的表单, 编译出错时各页签显示诊断而不是空白.
-import { getPreview } from "@jotl/language-server";
+import { getJsonSchemaPreview, getPreview } from "@jotl/language-server";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -60,6 +60,21 @@ function preText(container: HTMLElement): string | undefined {
 }
 
 describe("预览界面", () => {
+	it("普通 JSON Schema 增加可复制的 Jotl 源码页签", () => {
+		const content = getJsonSchemaPreview(
+			'{"type":"object","properties":{"email":{"type":"string","format":"email"}}}',
+			"file:///contact.schema.json"
+		);
+		const json = describePreview(
+			{ type: "update", fileName: "contact.schema.json", content },
+			ZH_TEXT
+		);
+		const container = mount(json, "jotl");
+		expect(container.querySelector("#tab-jotl")?.textContent).toBe(ZH_TEXT.tabs.jotl);
+		expect(preText(container)).toContain("email?: email");
+		expect(container.querySelector("#panel-jotl button")?.textContent).toBe(ZH_TEXT.copy);
+	});
+
 	it("等待与不可用时只显示标题与状态, 没有页签", () => {
 		const html = render(
 			describePreview(

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/coverage.md)
 
-This page lists the antd component behind each built-in widget name and the options that change the set. It assumes you have set up the registry as in the [README](../README.md#switch-an-existing-form-to-antd).
+This page lists the antd component behind each built-in widget name and the options that change the set. It assumes you have set up the registry as in the [application integration guide](../../../docs/integration.md#use-ant-design-widgets).
 
 ## Choose how to register
 

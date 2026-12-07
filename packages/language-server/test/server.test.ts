@@ -488,6 +488,18 @@ describe("语言服务连接", () => {
 		).toBeNull();
 	});
 
+	it("JSON 预览无需同步为 Jotl 文档，同时返回 schema、TS 与 Jotl", async () => {
+		await initialize();
+		const preview = await client.sendRequest<PreviewContent | null>(PREVIEW_REQUEST_METHOD, {
+			textDocument: { uri: "file:///contact.schema.json" },
+			schemaText:
+				'{"type":"object","properties":{"email":{"type":"string","format":"email"}}}',
+		});
+		expect(preview?.schema).toContain('"format": "email"');
+		expect(preview?.typescript).toContain("email?: string;");
+		expect(preview?.jotl?.text).toContain("email?: email");
+	});
+
 	it("未打开的文档上悬停, 定义, 引用与大纲返回空结果", async () => {
 		await initialize();
 		const textDocument = { uri: "file:///other.jotl" };

@@ -5,10 +5,11 @@ import type { ToWebview } from "./preview-protocol.js";
 import { formatText, type PreviewText } from "./preview-text.js";
 
 export const PREVIEW_TABS = ["schema", "typescript", "form"] as const;
-export type PreviewTab = (typeof PREVIEW_TABS)[number];
+export const SCHEMA_PREVIEW_TABS = [...PREVIEW_TABS, "jotl"] as const;
+export type PreviewTab = (typeof SCHEMA_PREVIEW_TABS)[number];
 
 export function isPreviewTab(value: unknown): value is PreviewTab {
-	return (PREVIEW_TABS as readonly unknown[]).includes(value);
+	return (SCHEMA_PREVIEW_TABS as readonly unknown[]).includes(value);
 }
 
 export interface PreviewDiagnosticView {
@@ -40,6 +41,7 @@ export type PreviewView =
 			formSchema: unknown;
 			typescript: string | undefined;
 			typescriptDiagnostics: DiagnosticsView;
+			jotl?: { text: string | undefined; diagnostics: DiagnosticsView };
 			modules: ModulesView;
 	  };
 
@@ -73,7 +75,7 @@ export function describePreview(message: ToWebview | undefined, text: PreviewTex
 	if (message === undefined) return { kind: "message", title: "", status: text.waiting };
 	const title = formatText(text.panelTitle, message.fileName);
 	if (message.type === "unavailable") return { kind: "message", title, status: message.reason };
-	const { schema, diagnostics, typescript, typescriptDiagnostics } = message.content;
+	const { schema, diagnostics, typescript, typescriptDiagnostics, jotl } = message.content;
 	const formSchema: unknown = schema === undefined ? undefined : JSON.parse(schema);
 	const modules = message.modules ?? NO_MODULES;
 	const declared = [
@@ -87,6 +89,9 @@ export function describePreview(message: ToWebview | undefined, text: PreviewTex
 		formSchema,
 		typescript,
 		typescriptDiagnostics: diagnosticsView(typescriptDiagnostics, text),
+		...(jotl === undefined
+			? {}
+			: { jotl: { text: jotl.text, diagnostics: diagnosticsView(jotl.diagnostics, text) } }),
 		modules: { ...modules, declared },
 	};
 }

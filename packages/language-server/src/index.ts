@@ -15,6 +15,7 @@ export {
 export { createJotlConfigJsonSchema, JOTL_CONFIG_FILE } from "@jotl/core";
 export {
 	getPreview,
+	getJsonSchemaPreview,
 	PREVIEW_CONFIG_CHANGED_METHOD,
 	PREVIEW_REQUEST_METHOD,
 	type PreviewContent,

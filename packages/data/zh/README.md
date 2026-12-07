@@ -10,73 +10,25 @@
 
 和直接调用 Ajv 相比，每处违反只产生一条诊断，带稳定的代码、指向数据的指针，以及用字段 `title` 拼出的英文或中文消息。`anyOf` / `oneOf` 分支失败不会刷出一长串错误；想自己措辞的消息用 `errorMessage` 替换。默认数据、迁移和 Mock 都在同一个包里，数据从生成到修正只需要这一个依赖。
 
-## 一份 schema，四种用途
-
-```js
-import { getDefaults, migrate, validate } from "@jotl/data";
-
-const schema = {
-	type: "object",
-	properties: {
-		title: { type: "string", title: "Title", maxLength: 5, default: "Home" },
-		count: { type: "integer", minimum: 1 },
-		color: { type: "string", format: "color", errorMessage: "Use a hex color" },
-	},
-	required: ["title", "count"],
-};
-
-console.log(getDefaults(schema, { strategy: "required" }).value);
-for (const d of validate(schema, { title: 1, count: 0, color: "red" }).diagnostics) {
-	console.log(d.code, d.location?.pointer, d.message);
-}
-console.log(migrate(schema, { title: 12, count: "3", old: true }).value);
-```
-
-输出：
-
-```text
-{ title: 'Home', count: 1 }
-JOTL4001 /title Title should be of type string
-JOTL4003 /count count is out of range: should be at least 1
-JOTL4009 /color Use a hex color
-{
-  data: { title: '12', count: 3 },
-  changed: [ '/title', '/count', '/old' ]
-}
-```
-
-第四种用途是 `mock(schema, { seed: 1 })`：生成满足 schema 的数据，同一个 seed 每次结果相同。
-
 ## 校验第一个对象
 
-本包只提供 ESM，所以脚本用 `.mjs` 扩展名。
+缺少必填字段时，诊断会指出具体字段。用 Node.js 22 或更高版本及 pnpm 校验一个空对象。
 
-1. 安装：
+1. 安装校验器。
 
     ```sh
     pnpm add @jotl/data
     ```
 
-2. 把下面的代码保存为 `check.mjs`：
-
-    ```js
-    import { validate } from "@jotl/data";
-
-    const schema = {
-    	type: "object",
-    	properties: { email: { type: "string", title: "Email", format: "email" } },
-    	required: ["email"],
-    };
-    for (const d of validate(schema, { email: "not-an-email" }).diagnostics) {
-    	console.log(d.code, d.location?.pointer, d.message);
-    }
-    ```
-
-3. 运行，终端里会打印 `JOTL4009 /email Email is not a valid email address`：
+2. 按要求 `name` 必填的 schema 校验空对象。
 
     ```sh
-    node check.mjs
+    node --input-type=module -e 'import { validate } from "@jotl/data"; const { code, location } = validate({ type: "object", required: ["name"] }, {}).diagnostics[0]; console.log(code, location.pointer)'
     ```
+
+    输出为 `JOTL4002 /name`。
+
+要用前后端共用的 schema 校验接口请求，见应用接入指南的[后端校验步骤](../../../zh/docs/integration.md#在后端校验数据)。
 
 ## 你能得到什么
 

@@ -2,7 +2,7 @@
 
 [English](../../docs/project-config.md) · **简体中文**
 
-读完本页，你能编译用到项目自有组件的 Jotl，并控制每个命令读取哪个 `jotl.config.json`。前提是已按[快速开始](../README.md)装好 `jotl`。
+读完本页，你能编译用到项目自有组件的 Jotl，并控制每个命令读取哪个 `jotl.config.json`。前提是已按[接入指南的 CLI 安装步骤](../../../../zh/docs/integration.md#生成并共享-schema)装好 `jotl`。
 
 ## 登记一个组件
 

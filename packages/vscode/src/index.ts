@@ -54,7 +54,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
 	context.subscriptions.push(
 		...registerPreview(
 			context.extensionUri,
-			uri => running.sendRequest(PREVIEW_REQUEST, { textDocument: { uri } }),
+			params => running.sendRequest(PREVIEW_REQUEST, params),
 			message => running.outputChannel.appendLine(message),
 			listener => running.onNotification(PREVIEW_CONFIG_CHANGED_METHOD, listener)
 		)

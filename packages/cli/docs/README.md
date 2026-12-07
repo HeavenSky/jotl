@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/README.md)
 
-Pick the page for what you are doing. To install and run your first command, start with the [quick start](../README.md).
+Pick the page for what you are doing. To install and run your first command, start with the [CLI setup in the application integration guide](../../../docs/integration.md#build-and-share-the-schema).
 
 | You want to                                                                         | Read                                             |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------ |

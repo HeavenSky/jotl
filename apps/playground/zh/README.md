@@ -2,56 +2,29 @@
 
 [English](../README.md) · **简体中文**
 
-在浏览器里写 Jotl，边输入边看 JSON Schema、TypeScript 类型和可用的表单同步更新。
+在浏览器里编写 Jotl 或导入 JSON Schema，查看可用的表单和生成的代码。
 
 适合学习 Jotl、提交前试写 schema，或用单个源码文件复现问题。和用 CLI 编译再逐个打开产物相比，这里停止输入后自动重新编译，错误定位到源码行，表单预览由 `@jotl/form` 渲染，看到的就是最终用户看到的界面。Playground 是私有的 workspace 应用，不发布到 npm，需要在本仓库中运行。
 
 ## 一份源码，全部产物
 
-在编辑器中输入：
+把这个只有一个字段的 schema 粘贴到编辑器。
 
 ```jotl
-Shop: {
-  name(Shop name): string[maxLength: 40]
-  rating?: integer[minimum: 1, maximum: 5]
-}
+Preferences: { enabled(Enabled): boolean[default: true] }
 ```
 
-「TS 输出」页签显示：
-
-```ts
-// 由 Jotl 生成, 不要手改.
-
-export interface Shop {
-	/**
-	 * @title Shop name
-	 * @maxLength 40
-	 */
-	name: string;
-	/**
-	 * @asType integer
-	 * @minimum 1
-	 * @maximum 5
-	 */
-	rating?: number;
-}
-
-export default Shop;
-```
-
-「JSON Schema」页签显示编译出的 schema，「表单预览」渲染出必填的「Shop name」字段和可选的 `rating` 字段。
+「JSON Schema」中会出现 `"default": true`，「TS 输出」中会声明 `enabled: boolean`，「表单预览」里的 **Enabled** 开关默认打开。
 
 ## 在本地运行
 
-在仓库根目录运行：
+完成 [workspace 的安装和构建](../../../zh/docs/integration.md#在-playground-里试跑)后，在仓库根目录启动开发服务器。
 
 ```sh
-pnpm install
-pnpm build
 pnpm --filter @jotl/playground dev
 ```
 
-终端会打印本地地址。先跑 `pnpm build` 是因为 Playground 引用的是各包的 `dist`；改了 `packages/*` 的源码后要重新运行它。
+打开终端输出的地址，粘贴上面的示例即可查看三种产物。
 
 ## 能做什么
 
@@ -61,6 +34,8 @@ pnpm --filter @jotl/playground dev
 - **接入自己的 widget。** 在 `jotl.config.json` 页签登记一个 ESM 的 React 组件，例如 `{ "base": "integer", "module": "./widgets/rating.js", "export": "default" }`，源码中写 `score: Stars` 即可使用。细节见[加载自己的 widget 模块](#加载自己的-widget-模块)。
 - **从可运行的示例起步。** 示例下拉的第一项是 `v1-showcase`（`src/examples/showcase.jotl`），其后是 `widget-module`、`fengdie-demo` 和全部 `fixtures/*/source.jotl`。源码保存在浏览器中，刷新后恢复；界面可在中文与 English 之间切换。
 - **直接粘贴 fengdie DSL schema。** 凤蝶编辑器语法（`.schema`，及其 `toJson` 产物 fengdie JSON schema，`.json`）会在编译前迁移为 Jotl，见[粘贴 fengdie DSL schema](#粘贴-fengdie-dsl-schema)。
+
+已有普通 JSON Schema 时，可以粘贴文档或从 URL 导入，查看表单并生成 TypeScript 和 Jotl。见[预览已有 JSON Schema](../../../zh/docs/integration.md#预览已有-json-schema)。
 
 ## 加载自己的 widget 模块
 

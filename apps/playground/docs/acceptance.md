@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/acceptance.md)
 
-Walk through this checklist in a real browser to confirm the Playground's layout, styling and interactions before a release; the unit tests run in jsdom, which computes neither layout nor styles. You need the dev server or `preview` running, as described in [Run it locally](../README.md#run-it-locally).
+Walk through this checklist in a real browser to confirm the Playground's layout, styling and interactions before a release; the unit tests run in jsdom, which computes neither layout nor styles. You need the dev server or `preview` running, as described in [Try the same flow in Playground](../../../docs/integration.md#try-the-same-flow-in-playground).
 
 Set the UI language to English in the header first. The labels below are the English UI text; field titles such as 联系方式 come from the Chinese `v1-showcase` source and stay as they are. Perform the steps in order:
 

@@ -8,34 +8,34 @@ Render a validated React form straight from a JSON Schema, with widgets and layo
 
 ## See what it renders
 
+This form renders a required `Name` text field prefilled with `Ada`, plus Submit and Reset buttons.
+
 ```tsx
-import { JotlForm, type JotlFormProps } from "@jotl/form";
+import { JotlForm } from "@jotl/form";
 import "@jotl/form/style.css";
 
-const schema: JotlFormProps["schema"] = {
-	type: "object",
-	properties: {
-		title: { type: "string", title: "Title", maxLength: 20 },
-		status: { enum: ["draft", "published"], title: "Status", "x-ui": { widget: "radio" } },
-		featured: { type: "boolean", title: "Featured", default: false },
-	},
-	required: ["title"],
-};
-
 export default function App() {
-	return <JotlForm schema={schema} locale="en" onSubmit={value => console.log(value)} />;
+	return (
+		<JotlForm
+			schema={{
+				type: "object",
+				properties: { name: { type: "string", title: "Name", default: "Ada" } },
+				required: ["name"],
+			}}
+		/>
+	);
 }
 ```
 
-This renders a text box labeled "Title" with a required mark, a radio group for "Status", a switch for "Featured" set to its default `false`, and Submit and Reset buttons. Submitting with an empty title shows the error under that field and does not call `onSubmit`; a valid submit logs the form value.
-
 ## Get a form on screen
 
-1. Create a React app: `pnpm create vite my-form --template react-ts`
-2. Add the package: `cd my-form && pnpm add @jotl/form`
-3. Save the example above as `src/App.tsx`, then run `pnpm dev` and open the printed URL.
+In an existing React app, install the renderer.
 
-`react` is an optional peer dependency (16.8 to 19); see [React version compatibility](docs/react-compat.md).
+```sh
+pnpm add @jotl/form
+```
+
+Save the example as `src/App.tsx` and open it in your app. See [React version compatibility](docs/react-compat.md) for supported releases. To generate a shared schema and use it for editing and read-only display, follow the [application integration guide](../../docs/integration.md#build-and-share-the-schema).
 
 ## What you get
 

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/README.md)
 
-Pick the page for what you want to do; the [package README](../README.md) covers installation and a first form.
+To install the renderer and run your first form, follow the [application integration guide](../../../docs/integration.md#render-an-edit-form-and-a-detail-view).
 
 | You want to                                                                                                                     | Read                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |

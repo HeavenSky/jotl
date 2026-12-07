@@ -7,6 +7,8 @@ This page defines how to write `x-ui` in a schema, how widgets are selected and 
 `x-ui` is the only extension keyword on a schema node. You can put it on any node or leave it out entirely; without it, widgets are chosen automatically by built-in rules.
 The type is `XUi` in `@jotl/core` ([`packages/core/src/schema/x-ui.ts`](../../packages/core/src/schema/x-ui.ts)) and the widget contract lives in `@jotl/form/core` ([`packages/form/src/core/contracts.ts`](../../packages/form/src/core/contracts.ts)); neither depends on a UI framework.
 
+For a form that uses these settings, see the [application integration guide](../integration.md#render-an-edit-form-and-a-detail-view).
+
 ## Fields
 
 | Field       | Value                                              | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

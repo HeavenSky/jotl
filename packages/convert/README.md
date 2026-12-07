@@ -98,6 +98,7 @@ Review the diagnostics alongside generated output when a source construct has no
 
 ## Read more
 
+- [Application integration guide](../../docs/integration.md#bring-an-existing-schema-or-ui-framework) for using an existing schema in your form and backend.
 - [Guide index](docs/README.md): every task page, diagnostic code ranges and the message language
 - [`@jotl/core`](../core/README.md): compile and print Jotl
 - [Jotl syntax spec](../../docs/spec/jotl.md)

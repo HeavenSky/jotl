@@ -21,8 +21,8 @@ describe("readConfig", () => {
 		expect(report.config.modules).toEqual({ Stars: { module: "./widgets/rating.js" } });
 		const compiled = compileSource("A: { s: Stars }", report.compileOptions);
 		expect(compiled.diagnostics).toEqual([]);
-		expect(compiled.output?.schema.$defs?.["A"]).toMatchObject({
-			properties: { s: { type: "integer", "x-ui": { widget: "Stars" } } },
+		expect(compiled.output?.schema).toMatchObject({
+			$defs: { A: { properties: { s: { type: "integer", "x-ui": { widget: "Stars" } } } } },
 		});
 	});
 

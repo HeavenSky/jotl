@@ -7,6 +7,8 @@
 `x-ui` 是 schema 节点上唯一的扩展关键字，可以写在任意节点上，也可以完全不写；不写时按内置规则自动选 widget。
 类型定义是 `@jotl/core` 的 `XUi`（[`packages/core/src/schema/x-ui.ts`](../../../packages/core/src/schema/x-ui.ts)），widget 契约在 `@jotl/form/core`（[`packages/form/src/core/contracts.ts`](../../../packages/form/src/core/contracts.ts)），两者都与 UI 框架无关。
 
+要试用这些界面设置，见[应用接入指南的表单示例](../integration.md#渲染编辑表单和只读详情)。
+
 ## 字段
 
 | 字段        | 取值                                             | 语义                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |

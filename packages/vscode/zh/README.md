@@ -4,7 +4,7 @@
 
 包页与市场页只显示英文版。
 
-用 Jotl 编写 JSON Schema，边写边检查，编译出的 schema、TypeScript 声明与表单实时可见。
+编写 Jotl 时实时检查，也可以打开 JSON Schema，预览表单、TypeScript 声明和 Jotl 源码。
 
 [![VS Marketplace](https://vsmarketplacebadges.dev/version-short/heavensky.vscode-jotl.svg?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=heavensky.vscode-jotl)
 [![Installs](https://vsmarketplacebadges.dev/installs-short/heavensky.vscode-jotl.svg)](https://marketplace.visualstudio.com/items?itemName=heavensky.vscode-jotl)
@@ -73,7 +73,7 @@ export interface Profile {
 保留 Jotl 原文件打开时，可通过预览诊断检查生成的 Schema 和 TypeScript 声明。
 
 - **写错的地方边写边标出。** 诊断附带快速修复；补全覆盖 widget 名、元数据键、`widget` 取值、条件 `op` 取值，以及 `<root/>`、`<default/>` 标记。
-- 交付前先看产物：预览有 JSON Schema、TS 和表单三个页签，前两个各自列出编译与转换诊断。表单只用于预览，修改不会写回文件；面板跟随浅色、深色或高对比度主题。
+- 交付前先看产物。预览提供 JSON Schema、TS 和表单页签。从 JSON Schema 文件或 URL 打开预览时，还会生成 Jotl 源码。表单中的修改仅保留在预览里。见[预览已有 JSON Schema](../../../zh/docs/integration.md#预览已有-json-schema)。
 - 不离开编辑器就能看懂字段：悬停显示字段说明和编译片段；顶层类型支持跳转定义、查找所有引用和大纲。
 - 使用项目自己的 widget：在 `jotl.config.json` 中登记，`jotl` 命令行读取同一个文件；还可以把它们的 React 模块加载进预览表单。见[登记项目 widget](docs/project-widgets.md) 和[在预览中加载 widget 模块](docs/widget-modules.md)。
 - 在现有 JSON Schema 文件中编辑 `x-ui`：`*.schema.json` 中的 `x-ui` 定义有补全与校验。

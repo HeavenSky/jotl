@@ -200,15 +200,26 @@ describe("convert", () => {
 		expect(schema.$defs).toEqual({ Count: { type: "integer", exclusiveMinimum: 0 } });
 	});
 
-	it("目标格式无法表达的 schema 报诊断并以退出码 1 结束", () => {
+	it("布尔根 schema 也能输出 TS 文件", () => {
 		const r = cli(["convert", "mem/root.json", "--to", "ts"], {
 			files: { "mem/root.json": "true" },
+		});
+		expect(r.code).toBe(0);
+		expect(r.stdout).toContain("export type Root = unknown;");
+		expect(diagnosticLines(r.stderr).map(d => d.code)).toEqual(["JOTL9053"]);
+	});
+
+	it("目标格式无法表达的 schema 报诊断并以退出码 1 结束", () => {
+		const r = cli(["convert", "mem/root.json", "--to", "ts"], {
+			files: {
+				"mem/root.json":
+					'{"$schema":"https://json-schema.org/draft/2020-12/schema","$defs":false}',
+			},
 		});
 		expect(r.code).toBe(1);
 		expect(r.stdout).toBe("");
 		expect(diagnosticLines(r.stderr).map(d => `${d.location} ${d.code}`)).toEqual([
-			"mem/root.json# JOTL9053",
-			"mem/root.json# JOTL2001",
+			"mem/root.json#/$defs JOTL2001",
 		]);
 	});
 });

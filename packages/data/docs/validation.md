@@ -4,6 +4,8 @@
 
 This page shows what `validate` checks, which errors it reports, and how to word the messages yourself. Conventions shared by all functions, including `locale` and `at`, are in [Call the API](./api.md); the meaning of each code is in [Diagnostic codes](./diagnostic-codes.md).
 
+For installation and a runnable Node.js example, see [Backend validation](../../../docs/integration.md#validate-on-the-backend).
+
 ## Read validation errors
 
 ```js

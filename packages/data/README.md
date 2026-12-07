@@ -8,73 +8,25 @@ Generate defaults, validate, migrate and mock data from a JSON Schema 2020-12, w
 
 Compared with calling Ajv directly, each violation becomes one diagnostic with a stable code, a pointer into the data, and a message built from the field's `title`, in English or Chinese. Failed `anyOf` / `oneOf` branches do not flood the output, and `errorMessage` replaces any message you want to word yourself. Defaults, migration and mock data come from the same package, so one dependency covers the whole life of your data.
 
-## One schema, four jobs
-
-```js
-import { getDefaults, migrate, validate } from "@jotl/data";
-
-const schema = {
-	type: "object",
-	properties: {
-		title: { type: "string", title: "Title", maxLength: 5, default: "Home" },
-		count: { type: "integer", minimum: 1 },
-		color: { type: "string", format: "color", errorMessage: "Use a hex color" },
-	},
-	required: ["title", "count"],
-};
-
-console.log(getDefaults(schema, { strategy: "required" }).value);
-for (const d of validate(schema, { title: 1, count: 0, color: "red" }).diagnostics) {
-	console.log(d.code, d.location?.pointer, d.message);
-}
-console.log(migrate(schema, { title: 12, count: "3", old: true }).value);
-```
-
-Output:
-
-```text
-{ title: 'Home', count: 1 }
-JOTL4001 /title Title should be of type string
-JOTL4003 /count count is out of range: should be at least 1
-JOTL4009 /color Use a hex color
-{
-  data: { title: '12', count: 3 },
-  changed: [ '/title', '/count', '/old' ]
-}
-```
-
-`mock(schema, { seed: 1 })` adds the fourth job: data that satisfies the schema, identical on every run with the same seed.
-
 ## Validate your first object
 
-The package is ESM only, so the script uses the `.mjs` extension.
+A missing required field produces a diagnostic that identifies the field. With Node.js 22 or later and pnpm, try it with an empty object.
 
-1. Install the package:
+1. Install the validator.
 
     ```sh
     pnpm add @jotl/data
     ```
 
-2. Save this as `check.mjs`:
-
-    ```js
-    import { validate } from "@jotl/data";
-
-    const schema = {
-    	type: "object",
-    	properties: { email: { type: "string", title: "Email", format: "email" } },
-    	required: ["email"],
-    };
-    for (const d of validate(schema, { email: "not-an-email" }).diagnostics) {
-    	console.log(d.code, d.location?.pointer, d.message);
-    }
-    ```
-
-3. Run it and see `JOTL4009 /email Email is not a valid email address`:
+2. Validate the empty object against a schema that requires `name`.
 
     ```sh
-    node check.mjs
+    node --input-type=module -e 'import { validate } from "@jotl/data"; const { code, location } = validate({ type: "object", required: ["name"] }, {}).diagnostics[0]; console.log(code, location.pointer)'
     ```
+
+    The output is `JOTL4002 /name`.
+
+To validate API requests with a schema shared with the frontend, see [backend validation](../../docs/integration.md#validate-on-the-backend) in the application integration guide.
 
 ## What you get
 

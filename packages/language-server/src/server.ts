@@ -24,6 +24,7 @@ import {
 	getPreview,
 	PREVIEW_CONFIG_CHANGED_METHOD,
 	PREVIEW_REQUEST_METHOD,
+	getJsonSchemaPreview,
 	type PreviewContent,
 	type PreviewParams,
 } from "./preview.js";
@@ -186,7 +187,8 @@ export function createServer(connection: Connection, serverOptions: ServerOption
 	/** 文档未打开时返回 null. */
 	connection.onRequest(
 		PREVIEW_REQUEST_METHOD,
-		({ textDocument }: PreviewParams): PreviewContent | null => {
+		({ textDocument, schemaText }: PreviewParams): PreviewContent | null => {
+			if (schemaText !== undefined) return getJsonSchemaPreview(schemaText, textDocument.uri);
 			const text = documents.get(textDocument.uri);
 			return text === undefined
 				? null

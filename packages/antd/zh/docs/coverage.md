@@ -2,7 +2,7 @@
 
 [English](../../docs/coverage.md) · **简体中文**
 
-本页列出每个内置 widget 名对应的 antd 组件，以及改变覆盖范围的选项。前提是你已按 [README](../README.md#把现有表单切到-antd) 接好注册表。
+本页列出每个内置 widget 名对应的 antd 组件，以及改变覆盖范围的选项。前提是你已按[应用接入指南](../../../../zh/docs/integration.md#使用-ant-design-控件) 接好注册表。
 
 ## 选择登记方式
 

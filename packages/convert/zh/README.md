@@ -100,6 +100,7 @@ export default User;
 
 ## 进一步阅读
 
+- [应用接入指南](../../../zh/docs/integration.md#接入已有-schema-或其他前端框架)，将已有 schema 接到表单和后端。
 - [指南索引](docs/README.md)：全部任务页、诊断代码段与消息语言
 - [`@jotl/core`](../../core/zh/README.md)：编译与打印 Jotl
 - [Jotl 语法规范](../../../zh/docs/spec/jotl.md)

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/scripting.md)
 
-After reading this page you can gate a CI job on `jotl`, parse its diagnostics line by line, fix the output language, and call it from Node without spawning a process. You need `jotl` installed as in the [quick start](../README.md).
+After reading this page you can gate a CI job on `jotl`, parse its diagnostics line by line, fix the output language, and call it from Node without spawning a process. You need `jotl` installed as in the [CLI setup in the application integration guide](../../../docs/integration.md#build-and-share-the-schema).
 
 ## Gate a job on the exit code
 

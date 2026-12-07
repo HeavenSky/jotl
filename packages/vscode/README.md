@@ -2,7 +2,7 @@
 
 **English** · [简体中文](./zh/README.md)
 
-Write JSON Schema in Jotl with checks as you type, and see the compiled schema, TypeScript declarations and form update live.
+Write Jotl with live checks, or open a JSON Schema to preview its form, TypeScript declarations, and Jotl source.
 
 [![VS Marketplace](https://vsmarketplacebadges.dev/version-short/heavensky.vscode-jotl.svg?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=heavensky.vscode-jotl)
 [![Installs](https://vsmarketplacebadges.dev/installs-short/heavensky.vscode-jotl.svg)](https://marketplace.visualstudio.com/items?itemName=heavensky.vscode-jotl)
@@ -71,7 +71,7 @@ You need VS Code 1.101 or later; the Jotl language server is bundled, so nothing
 Use the preview diagnostics to check the compiled schema and TypeScript declarations while keeping the original Jotl source open.
 
 - **Mistakes show up while you type.** Diagnostics come with quick fixes, and completion covers widget names, metadata keys, `widget` values, condition `op` values and the `<root/>` / `<default/>` markers.
-- See the output before you ship it: the preview has JSON Schema, TS and Form tabs, and the first two list their own compile and conversion diagnostics. The form is for previewing only and never writes back to the file; the panel follows the light, dark or high-contrast theme.
+- See the output before you ship it. The preview shows JSON Schema, TS, and Form tabs. For a JSON Schema file or URL, it also generates Jotl source. The form changes stay in the preview. See [Preview an existing JSON Schema](../../docs/integration.md#preview-an-existing-json-schema).
 - Understand a field without leaving the editor: hover shows its description and the compiled snippet, and Go to Definition, Find All References and the outline work on top-level types.
 - Use your project's own widgets: register them in a `jotl.config.json` that the `jotl` command line reads too, and optionally load their React modules into the preview form. See [Register project widgets](docs/project-widgets.md) and [Load widget modules in the preview](docs/widget-modules.md).
 - Edit `x-ui` in existing JSON Schema files: `*.schema.json` files get completion and validation for `x-ui` definitions.

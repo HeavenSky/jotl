@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/project-config.md)
 
-After reading this page you can compile Jotl that uses your project's own components, and control which `jotl.config.json` each command reads. You need `jotl` installed as in the [quick start](../README.md).
+After reading this page you can compile Jotl that uses your project's own components, and control which `jotl.config.json` each command reads. You need `jotl` installed as in the [CLI setup in the application integration guide](../../../docs/integration.md#build-and-share-the-schema).
 
 ## Register a component
 

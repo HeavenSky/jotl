@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/README.md)
 
-Pick the page for what you want to do; the [package README](../README.md) covers installation and setup.
+Install the package and set up the registry in the [application integration guide](../../../docs/integration.md#use-ant-design-widgets).
 
 | You want to                                                                                                       | Read                                          |
 | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

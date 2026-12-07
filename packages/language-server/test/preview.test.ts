@@ -3,10 +3,18 @@ import { compile } from "@jotl/core";
 import { schemaToTs } from "@jotl/convert";
 import { describe, expect, it } from "vitest";
 import { listFixtures, readFixture } from "../../../test-utils/fixtures.js";
-import { getPreview } from "../src/index.js";
+import { getJsonSchemaPreview, getPreview } from "../src/index.js";
 import { URI } from "./helpers.js";
 
 describe("预览内容", () => {
+	it("无效 JSON 显示语法诊断和位置，不返回旧输出", () => {
+		const result = getJsonSchemaPreview('{\n "type": }', "file:///broken.schema.json");
+		expect(result.schema).toBeUndefined();
+		expect(result.typescript).toBeUndefined();
+		expect(result.jotl?.text).toBeUndefined();
+		expect(result.diagnostics).toMatchObject([{ code: "JOTL3010", line: 2 }]);
+	});
+
 	it("合法源码: schema 为两空格缩进的编译结果, 无诊断", () => {
 		const text = "A: {\n  title: string[maxLength: 5, default: 'hi']\n}";
 		const preview = getPreview(text, URI);

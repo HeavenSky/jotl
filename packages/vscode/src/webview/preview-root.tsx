@@ -11,6 +11,7 @@ import {
 	type DiagnosticsView,
 	type ModulesView,
 	PREVIEW_TABS,
+	SCHEMA_PREVIEW_TABS,
 	type PreviewTab,
 	type PreviewView,
 } from "../preview-view.js";
@@ -210,6 +211,28 @@ function TabPanel({
 					)}
 				</>
 			);
+		case "jotl": {
+			const jotl = view.jotl;
+			if (jotl === undefined) return null;
+			return (
+				<>
+					<Diagnostics
+						heading={text.jotlDiagnostics}
+						view={jotl.diagnostics}
+						action={
+							jotl.text === undefined ? undefined : (
+								<CopyButton code={jotl.text} text={text} />
+							)
+						}
+					/>
+					{jotl.text === undefined ? (
+						<p className="status">{text.jotlFailed}</p>
+					) : (
+						<pre className="code">{jotl.text}</pre>
+					)}
+				</>
+			);
+		}
 		case "form":
 			return (
 				<>
@@ -245,20 +268,23 @@ export function PreviewRoot({ view, text, tab, onTabChange, locale }: PreviewRoo
 			</>
 		);
 	}
+	const tabs: readonly PreviewTab[] =
+		view.jotl === undefined ? PREVIEW_TABS : SCHEMA_PREVIEW_TABS;
+	const active = tabs.includes(tab) ? tab : "schema";
 	return (
 		<>
 			<h1>{view.title}</h1>
 			<ModulesNotice modules={view.modules} text={text} />
 			<div className="tabs" role="tablist" aria-label={text.tabList}>
-				{PREVIEW_TABS.map(name => (
+				{tabs.map(name => (
 					<button
 						key={name}
 						type="button"
 						role="tab"
 						id={`tab-${name}`}
-						aria-selected={name === tab}
+						aria-selected={name === active}
 						aria-controls={`panel-${name}`}
-						className={name === tab ? "tab selected" : "tab"}
+						className={name === active ? "tab selected" : "tab"}
 						onClick={() => onTabChange(name)}
 					>
 						{text.tabs[name]}
@@ -268,10 +294,10 @@ export function PreviewRoot({ view, text, tab, onTabChange, locale }: PreviewRoo
 			<div
 				className="panel"
 				role="tabpanel"
-				id={`panel-${tab}`}
-				aria-labelledby={`tab-${tab}`}
+				id={`panel-${active}`}
+				aria-labelledby={`tab-${active}`}
 			>
-				<TabPanel tab={tab} view={view} text={text} locale={locale} />
+				<TabPanel tab={active} view={view} text={text} locale={locale} />
 			</div>
 		</>
 	);

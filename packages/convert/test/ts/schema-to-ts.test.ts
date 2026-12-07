@@ -201,9 +201,20 @@ export interface my_type {
 		expect(result.value).toContain("a?: unknown;");
 	});
 
-	it("非对象输入返回 JOTL2001, 不抛异常", () => {
-		expect(schemaToTs(true).diagnostics.map(d => d.code)).toEqual(["JOTL2001"]);
-		expect(schemaToTs(true).value).toBeUndefined();
+	it.each([
+		[true, "unknown"],
+		[false, "never"],
+	] as const)("布尔根 %s 生成 %s 类型", (schema, type) => {
+		const result = schemaToTs(schema);
+		expect(result.diagnostics).toEqual([]);
+		expect(result.value).toContain(`export type Root = ${type};`);
+		expect(result.value).toContain("export default Root;");
+	});
+
+	it("非对象且非布尔值返回 JOTL2001, 不抛异常", () => {
+		const result = schemaToTs(null as unknown as JsonSchema);
+		expect(result.diagnostics.map(d => d.code)).toEqual(["JOTL2001"]);
+		expect(result.value).toBeUndefined();
 	});
 
 	it("根不是 $ref 时输出为 Root 并默认导出", () => {

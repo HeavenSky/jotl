@@ -6,6 +6,8 @@ This page is the complete Jotl v1 syntax: after reading it you can write valid J
 
 Jotl source compiles to a JSON Schema 2020-12 document. For the value semantics and rendering conventions of `x-ui`, see the [x-ui specification](x-ui.md); for how keywords map between JSON Schema and TS, see the [keyword mapping](keyword-mapping.md).
 
+For an application example using the compiled schema on both the frontend and backend, see the [integration guide](../integration.md#build-and-share-the-schema).
+
 ## Example
 
 ```jotl

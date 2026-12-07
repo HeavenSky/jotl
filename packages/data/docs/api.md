@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/api.md)
 
-This page covers the conventions every `@jotl/data` function follows: what it returns, which language it uses, and how to work on part of a document. It assumes `@jotl/data` is installed, as in [Quick start](../README.md#validate-your-first-object).
+This page covers the conventions every `@jotl/data` function follows: what it returns, which language it uses, and how to work on part of a document. It assumes `@jotl/data` is installed, as in [Backend validation](../../../docs/integration.md#validate-on-the-backend).
 
 ## Functions and results
 

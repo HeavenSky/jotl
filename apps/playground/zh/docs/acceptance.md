@@ -2,7 +2,7 @@
 
 [English](../../docs/acceptance.md) · **简体中文**
 
-发布前按本清单在真实浏览器中逐项操作，确认 Playground 的布局、样式与交互正常；单测运行在 jsdom 中，不计算布局与样式。前提是已按[在本地运行](../README.md#在本地运行)启动开发服务器或 `preview`。
+发布前按本清单在真实浏览器中逐项操作，确认 Playground 的布局、样式与交互正常；单测运行在 jsdom 中，不计算布局与样式。前提是已按[在 Playground 里试跑](../../../../zh/docs/integration.md#在-playground-里试跑)启动开发服务器或 `preview`。
 
 先在页头把界面语言切到中文，下表中的界面文案以中文界面为准。按顺序操作：
 

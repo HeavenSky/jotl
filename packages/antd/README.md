@@ -8,26 +8,27 @@ Render Jotl forms with Ant Design components: one registry swaps the native widg
 
 ## See the difference
 
+Pass the registry to an existing `JotlForm` to render a plain string field such as `Name` as an antd `Input` inside `Form.Item`.
+
 ```tsx
 import dayjs from "dayjs";
-import { JotlForm } from "@jotl/form";
 import { createAntdRegistry } from "@jotl/antd";
+import { JotlForm } from "@jotl/form";
 
-// Create it once outside the component; a new registry on every render makes the form re-plan.
 const registry = createAntdRegistry({ dayjs });
 
-<JotlForm schema={schema} registry={registry} onSubmit={save} />;
+<JotlForm schema={schema} registry={registry} />;
 ```
-
-With the same `schema`, the form now uses antd's vertical `Form` layout: each field is a `Form.Item` with label, required mark and error help, strings use `Input`, booleans `Switch`, `format: "date"` strings `DatePicker`, and the submit and reset buttons are antd `Button`s.
 
 ## Switch an existing form to antd
 
-1. Add the packages: `pnpm add @jotl/form @jotl/antd antd dayjs`
-2. Create the registry once with `createAntdRegistry({ dayjs })`, as above.
-3. Pass it to every `JotlForm` as `registry={registry}`.
+In a React 18 or 19 project with antd 5 or 6, install the registry.
 
-Peer dependencies: `antd` 5 or 6, `react` 18 or 19.
+```sh
+pnpm add @jotl/antd dayjs
+```
+
+Create the registry once at module scope and pass it to your form as shown above. See [Ant Design integration](../../docs/integration.md#use-ant-design-widgets) to try it with the shared profile schema and the read-only view.
 
 ## What you get
 

@@ -10,26 +10,27 @@
 
 ## 看看有什么不同
 
+给已有的 `JotlForm` 传入注册表后，`Name` 这类普通字符串字段会显示为 antd 的 `Input`，由 `Form.Item` 提供字段布局。
+
 ```tsx
 import dayjs from "dayjs";
-import { JotlForm } from "@jotl/form";
 import { createAntdRegistry } from "@jotl/antd";
+import { JotlForm } from "@jotl/form";
 
-// 在组件外创建一次; 每次渲染新建注册表会让表单重新规划.
 const registry = createAntdRegistry({ dayjs });
 
-<JotlForm schema={schema} registry={registry} onSubmit={save} />;
+<JotlForm schema={schema} registry={registry} />;
 ```
-
-同一份 `schema`，表单改用 antd 的纵向 `Form` 布局：每个字段是带标签、必填标记与错误提示的 `Form.Item`，字符串用 `Input`，布尔用 `Switch`，`format: "date"` 的字符串用 `DatePicker`，提交与重置按钮是 antd 的 `Button`。
 
 ## 把现有表单切到 antd
 
-1. 安装依赖：`pnpm add @jotl/form @jotl/antd antd dayjs`
-2. 按上例用 `createAntdRegistry({ dayjs })` 创建一次注册表。
-3. 以 `registry={registry}` 传给每个 `JotlForm`。
+在使用 React 18 或 19、antd 5 或 6 的项目中安装注册表。
 
-peer 依赖：`antd` 5 或 6，`react` 18 或 19。
+```sh
+pnpm add @jotl/antd dayjs
+```
+
+按上面的示例在模块顶层创建一次注册表，再传给表单。要用共享的个人资料 schema 试用编辑和只读展示，见 [Ant Design 接入步骤](../../../zh/docs/integration.md#使用-ant-design-控件)。
 
 ## 能得到什么
 

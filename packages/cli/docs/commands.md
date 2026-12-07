@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/commands.md)
 
-This page lists every `jotl` command with its options, defaults and examples, and explains how input formats are detected. It assumes `jotl` is installed as in the [quick start](../README.md); `jotl <command> --help` prints the same options offline.
+This page lists every `jotl` command with its options, defaults and examples, and explains how input formats are detected. It assumes `jotl` is installed as in the [CLI setup in the application integration guide](../../../docs/integration.md#build-and-share-the-schema); `jotl <command> --help` prints the same options offline.
 
 | Command                             | What it does                                                            |
 | ----------------------------------- | ----------------------------------------------------------------------- |

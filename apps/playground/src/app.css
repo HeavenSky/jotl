@@ -31,6 +31,7 @@ body {
 
 .pg-header {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 1rem;
 	padding: 0.5rem 1rem;
@@ -72,6 +73,24 @@ body {
 	flex-direction: column;
 	flex: 3;
 	min-height: 0;
+}
+
+.pg-import-schema {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	padding: 0.5rem;
+}
+
+.pg-import-schema input {
+	flex: 1;
+	min-width: 8rem;
+	padding: 0.25rem 0.5rem;
+}
+
+.pg-import-schema p {
+	flex-basis: 100%;
+	margin: 0;
 }
 
 .pg-editor-body {

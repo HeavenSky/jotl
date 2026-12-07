@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../zh/docs/form-state.md)
 
-This page shows how to feed data into `JotlForm`, read it back, and decide when validation runs. It assumes you already render a form as in the [README](../README.md#get-a-form-on-screen).
+This page shows how to feed data into `JotlForm`, read it back, and decide when validation runs. It assumes you already render a form as in the [application integration guide](../../../docs/integration.md#render-an-edit-form-and-a-detail-view).
 
 ## Read and write values through a ref
 
