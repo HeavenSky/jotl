@@ -2,6 +2,12 @@
 
 [English](../CHANGELOG.md) · **简体中文**
 
+## [0.0.7] - 2026-12-07
+
+### 新增
+
+- 可用 `getJsonSchemaPreview` 或 `jotl/preview` 请求，把 JSON Schema 文本转换为规范化的 schema、TypeScript 声明和 Jotl 源码。[语言服务 API](docs/api.md#函数)
+
 ## [0.0.6] - 2026-11-30
 
 ### 修复

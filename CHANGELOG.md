@@ -2,6 +2,11 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## [0.0.7] - 2026-12-07
+
+- Preview an existing JSON Schema in Playground or VS Code and get a form, TypeScript declarations and Jotl source from the same input. [Preview an existing JSON Schema](docs/integration.md#preview-an-existing-json-schema)
+- This release includes `@jotl/convert` 0.0.6, and `@jotl/language-server` and the VS Code extension 0.0.7.
+
 ## [0.0.6] - 2026-11-27
 
 - Single- and multiple-choice enums can read options from a form array. Use `options_from: 'choices'` for the current object or `options_from: '$.choices'` for the root. An option such as `{label: 'SMS', value: 2}` displays “SMS” and stores the number `2`. [Enum syntax](docs/spec/jotl.md#enums)

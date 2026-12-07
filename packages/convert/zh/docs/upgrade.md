@@ -27,6 +27,12 @@ const result = upgradeSchema({
 
 `upgradeSchema` 不修改输入。有 error 诊断时 `value` 为 `undefined`。
 
+## 将 schema 文本用于预览
+
+调用 `@jotl/convert` 的 `parseSchemaPreview(text, uri)`，将 JSON 文本解析并归一为 2020-12 schema。返回的 `value` 可以直接用于渲染或转换。JSON 无效时，诊断带有源码位置。无法推断方言时，按 2020-12 处理。
+
+输入是 HTTP(S) 地址时，调用 `@jotl/convert/schema-url` 的 `loadSchemaUrl(address, signal?)`，再把拿到的 `text` 交给 `parseSchemaPreview`。下载最多读取 2 MiB。下载失败或返回内容既非 JSON 对象也非布尔值时，结果包含 `error`。
+
 ## 升级相互引用的多个文档
 
 跨文件引用用 `upgradeDocuments`，并提供按 URI 取文档的回调：

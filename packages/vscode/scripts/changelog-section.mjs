@@ -1,5 +1,6 @@
 /**
  * 从 CHANGELOG.md 抽取指定版本的小节正文, 写到 stdout, 供 GitHub Release 说明使用。
+ * 在 GitHub Actions 中，相对链接解析为发布提交中的仓库链接。
  *
  * 用法: node scripts/changelog-section.mjs 0.0.1
  * 找不到该版本或正文为空时以退出码 1 结束, 由调用方决定回退方式。
@@ -13,7 +14,7 @@
  * 同样可被识别), 这样历史文件不会因为格式统一而突然抽不出正文; 新写的小节请用上面那一种。
  */
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
@@ -24,7 +25,8 @@ if (!version) {
 	process.exit(2);
 }
 
-const lines = readFileSync(join(ROOT, "CHANGELOG.md"), "utf8").split(/\r?\n/);
+const changelog = join(ROOT, "CHANGELOG.md");
+const lines = readFileSync(changelog, "utf8").split(/\r?\n/);
 
 const isVersionHeading = line => /^##\s+v?\[?\d+\.\d+\.\d+/.test(line);
 const matchesTarget = line => line.match(/^##\s+v?\[?(\d+\.\d+\.\d+[^\]\s]*)\]?/)?.[1] === version;
@@ -53,4 +55,14 @@ if (body === "") {
 	process.exit(1);
 }
 
-process.stdout.write(`${body}\n`);
+const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_WORKSPACE } = process.env;
+let notes = body;
+if (GITHUB_SERVER_URL && GITHUB_REPOSITORY && GITHUB_SHA && GITHUB_WORKSPACE) {
+	const source = relative(GITHUB_WORKSPACE, changelog).split(sep).join("/");
+	const base = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/${source}`;
+	notes = body.replace(
+		/\]\((?![a-z][a-z\d+.-]*:|\/\/)([^)\s]+)\)/gi,
+		(_, href) => `](${new URL(href, base).href})`
+	);
+}
+process.stdout.write(`${notes}\n`);

@@ -42,6 +42,8 @@ getPreview("Home: { title: string }", uri);
 | `getDocumentSymbols(text, uri)`                          | `DocumentSymbol[]` | 大纲：每个顶层类型一项，字段、分支与枚举成员逐层嵌套                                                                                                                                      |
 | `getPreview(text, uri, options?, config?)`               | `PreviewContent`   | 编译出的 schema 与 TS 及各自的诊断；`config`（`{ file, modules }`）原样带到 `configFile` 与 `modules`。TS 以编译结果的 `defaultExport` 作默认导出                                         |
 
+`getJsonSchemaPreview(text, uri)` 返回 `PreviewContent`，包含规范化的 JSON Schema、TypeScript 声明和生成的 Jotl。客户端也可通过 `jotl/preview` 的 `schemaText` 字段传入 JSON 文本，继续以 JSON 文档编辑。
+
 `getCompletions` 按光标位置给出：
 
 - 组件位置：内置组件、本文件声明的类型、扩展组件（含根元数据 `widgets` 声明的名字）。

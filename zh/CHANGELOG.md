@@ -2,6 +2,11 @@
 
 [English](../CHANGELOG.md) · **简体中文**
 
+## [0.0.7] - 2026-12-07
+
+- 在 Playground 或 VS Code 中预览已有的 JSON Schema，从同一份输入得到表单、TypeScript 声明和 Jotl 源码。[预览已有 JSON Schema](docs/integration.md#预览已有-json-schema)
+- 本次发布包含 `@jotl/convert` 0.0.6，以及 `@jotl/language-server` 和 VS Code 插件 0.0.7。
+
 ## [0.0.6] - 2026-11-27
 
 - 枚举的单选和多选都可以从表单数组读取选项。`options_from: 'choices'` 读取当前对象的清单，`options_from: '$.choices'` 读取根对象的清单。选项 `{label: 'SMS', value: 2}` 显示「SMS」，保存数字 `2`。[枚举语法](docs/spec/jotl.md#枚举)

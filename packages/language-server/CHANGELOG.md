@@ -2,6 +2,12 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## [0.0.7] - 2026-12-07
+
+### Added
+
+- Get a normalized schema, TypeScript declarations and Jotl source from JSON Schema text with `getJsonSchemaPreview` or the `jotl/preview` request. [Language server API](docs/api.md#functions)
+
 ## [0.0.6] - 2026-11-30
 
 ### Fixed

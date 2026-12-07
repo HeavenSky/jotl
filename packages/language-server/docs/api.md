@@ -42,6 +42,8 @@ getPreview("Home: { title: string }", uri);
 | `getDocumentSymbols(text, uri)`                          | `DocumentSymbol[]` | Outline: one item per top-level type, with fields, branches and enum members nested                                                                                                                                                                                                              |
 | `getPreview(text, uri, options?, config?)`               | `PreviewContent`   | Compiled schema and TS with their diagnostics; `config` (`{ file, modules }`) is passed through as `configFile` and `modules`. TS uses the compiled `defaultExport` as its default export                                                                                                        |
 
+`getJsonSchemaPreview(text, uri)` returns a `PreviewContent` with normalized JSON Schema, TypeScript declarations and generated Jotl. A client can pass the same JSON text as `schemaText` on the `jotl/preview` request without opening the document as Jotl.
+
 `getCompletions` offers, depending on where the cursor is:
 
 - In component position: built-in components, types declared in the file, and extension components (including names declared by the root `widgets` metadata).

@@ -27,6 +27,12 @@ const result = upgradeSchema({
 
 `upgradeSchema` does not modify its input. With error diagnostics `value` is `undefined`.
 
+## Prepare schema text for a preview
+
+Call `parseSchemaPreview(text, uri)` from `@jotl/convert` to parse JSON text and normalize one schema to 2020-12. Its `value` is a schema ready for rendering or conversion. Invalid JSON yields a diagnostic with a source position. If the dialect cannot be inferred, the parser uses 2020-12.
+
+For HTTP(S) input, call `loadSchemaUrl(address, signal?)` from `@jotl/convert/schema-url` and pass the returned `text` to `parseSchemaPreview`. The loader reads at most 2 MiB and returns an `error` when the download fails or does not return a JSON object or boolean.
+
 ## Upgrade documents that reference each other
 
 For cross-file references use `upgradeDocuments`, and provide a callback that fetches a document by URI:

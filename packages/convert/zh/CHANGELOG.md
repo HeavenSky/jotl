@@ -2,6 +2,13 @@
 
 [English](../CHANGELOG.md) · **简体中文**
 
+## [0.0.6] - 2026-12-07
+
+### 新增
+
+- 用 `parseSchemaPreview` 准备已有的 JSON Schema 文档，或通过 `@jotl/convert/schema-url` 从 HTTP(S) 地址读取文档。[将 schema 文本用于预览](docs/upgrade.md#将-schema-文本用于预览)
+- 支持把布尔根 schema 转成 TypeScript。`true` 生成 `unknown`，`false` 生成 `never`。[转换 API](docs/ts-conversion.md)
+
 ## [0.0.5] - 2026-11-30
 
 ### 修复

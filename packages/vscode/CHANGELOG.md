@@ -2,6 +2,12 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## v0.0.7 2026-12-07 JSON Schema previews
+
+### Added
+
+- Open preview from a JSON Schema file or HTTP(S) URL to see the form, TypeScript declarations and copyable Jotl source. [Preview an existing JSON Schema](../../docs/integration.md#preview-an-existing-json-schema)
+
 ## v0.0.6 2026-11-30 Reliable diagnostics and previews
 
 ### Fixed

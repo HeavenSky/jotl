@@ -2,6 +2,13 @@
 
 **English** · [简体中文](./zh/CHANGELOG.md)
 
+## [0.0.6] - 2026-12-07
+
+### Added
+
+- Prepare existing JSON Schema documents for previews with `parseSchemaPreview`, or load them over HTTP(S) through `@jotl/convert/schema-url`. [Prepare schema text](docs/upgrade.md#prepare-schema-text-for-a-preview)
+- Convert boolean root schemas to TypeScript. `true` maps to `unknown` and `false` to `never`. [Conversion API](docs/ts-conversion.md)
+
 ## [0.0.5] - 2026-11-30
 
 ### Fixed

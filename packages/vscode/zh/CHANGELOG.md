@@ -2,6 +2,12 @@
 
 [English](../CHANGELOG.md) · **简体中文**
 
+## v0.0.7 2026-12-07 JSON Schema 预览
+
+### 新增
+
+- 从 JSON Schema 文件或 HTTP(S) 链接打开预览，查看表单、TypeScript 声明和可复制的 Jotl 源码。[预览已有 JSON Schema](../../../zh/docs/integration.md#预览已有-json-schema)
+
 ## v0.0.6 2026-11-30 诊断与预览更可靠
 
 ### 修复
