@@ -1,7 +1,7 @@
 // typiaTags 选项: 产物对 typia@15.1.0 的类型定义零类型错误(D46), 以及标签改写的具体写法.
 import { describe, expect, it } from "vitest";
 import type { JsonSchema } from "@jotl/core";
-import { isSkipped, listFixtures, readFixture } from "../../../../test-utils/fixtures.js";
+import { isSkipped, listFixtures, readFixture } from "jotl-shared/fixtures";
 import { schemaToTs, tsToSchema } from "../../src/ts/index.js";
 import { PRESET_PATH, loadTsdocParser, tsdocMessages, typecheck } from "./support.js";
 

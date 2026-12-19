@@ -5,7 +5,7 @@ set -euo pipefail
 # 2026-10-08 时官方仓库默认分支的最新 commit; 升级测试集时只改这一行.
 COMMIT=5b0ee1613e45fcc2bddac00e07c19cd49b00d8a8
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 DEST="$ROOT/vendor/json-schema-test-suite"
 STAMP="$DEST/.commit"
 

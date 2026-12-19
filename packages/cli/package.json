@@ -23,11 +23,18 @@
 	},
 	"scripts": {
 		"build": "tsc -b",
-		"typecheck:test": "tsc -p tsconfig.test.json"
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.test.json"
 	},
 	"dependencies": {
 		"@jotl/convert": "workspace:~",
 		"@jotl/core": "workspace:~",
 		"@jotl/data": "workspace:~"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.4",
+		"jotl-shared": "workspace:../_shared",
+		"typescript": "6.0.3",
+		"vitest": "^5.0.3"
 	}
 }

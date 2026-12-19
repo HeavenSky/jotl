@@ -24,5 +24,5 @@ pnpm add @jotl/form react react-dom
 在本仓库中，下面的命令依次在 React 16、17、18、19 下运行兼容测试，遇到第一个失败的版本即停止：
 
 ```sh
-pnpm --filter @jotl/form run test:react-compat
+pnpm --filter @jotl/form run test:compat
 ```

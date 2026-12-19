@@ -4,7 +4,7 @@
 
 This page shows how to turn a JSON Schema 2020-12 document into TS declarations with `schemaToTs`, and read a declaration file back with `tsToSchema`. It assumes you have installed `@jotl/convert` as in the [README](../README.md#get-started).
 
-`schemaToTs` writes the keywords that types cannot express as JSDoc tags, and `tsToSchema` reads the same notation back. Both directions share one [tag protocol](./tag-protocol.md). **Reading a generated `.d.ts` back with `tsToSchema` gives a schema deeply equal to the original**; the shared samples `fixtures/*/types.d.ts` are the test baseline.
+`schemaToTs` writes the keywords that types cannot express as JSDoc tags, and `tsToSchema` reads the same notation back. Both directions share one [tag protocol](./tag-protocol.md). **Reading a generated `.d.ts` back with `tsToSchema` gives a schema deeply equal to the original**; the shared samples `packages/_shared/fixtures/*/types.d.ts` are the test baseline.
 
 ## Convert a schema and read it back
 
@@ -105,7 +105,7 @@ A boolean root schema maps to `unknown` for `true` and `never` for `false`.
 
 ## What schemaToTs outputs
 
-The output layout (generated header, declaration order, indentation, default export) is described in "TS output format" in the [shared fixtures README](../../../fixtures/README.md). When the root schema is not a `$ref` to `$defs`, it is output as a `Root` type and default-exported, with a `JOTL2006` warning.
+The output layout (generated header, declaration order, indentation, default export) is described in "TS output format" in the [shared fixtures README](../../_shared/fixtures/README.md). When the root schema is not a `$ref` to `$defs`, it is output as a `Root` type and default-exported, with a `JOTL2006` warning.
 
 Keywords without a TS notation are dropped with `JOTL2002`; the [tag protocol](./tag-protocol.md) lists which ones.
 

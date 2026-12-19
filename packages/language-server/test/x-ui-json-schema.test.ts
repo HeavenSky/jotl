@@ -7,7 +7,7 @@ import {
 	xUiMetaSchema,
 } from "@jotl/core";
 import { describe, expect, it } from "vitest";
-import { listFixtures, readFixture } from "../../../test-utils/fixtures.js";
+import { listFixtures, readFixture } from "jotl-shared/fixtures";
 import { createXUiJsonSchema, SCHEMA_NODE_DEF, X_UI_DEF } from "../src/index.js";
 
 const generated = createXUiJsonSchema();

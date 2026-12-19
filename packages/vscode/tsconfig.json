@@ -1,5 +1,5 @@
 {
-	"extends": "../../tsconfig.base.json",
+	"extends": "../_shared/tsconfig.base.json",
 	"compilerOptions": { "rootDir": "src", "outDir": "dist", "types": ["node", "vscode-types"] },
 	"include": ["src"],
 	"exclude": ["src/webview"],

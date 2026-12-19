@@ -10,7 +10,7 @@ export const REPO_ROOT = resolve(TEST_DIR, "../../..");
 /** 相对仓库根的本包测试样例目录. */
 export const CLI_FIXTURES = "packages/cli/test/fixtures";
 /** 相对仓库根的共享样例目录. */
-export const SHARED_FIXTURES = "fixtures";
+export const SHARED_FIXTURES = "packages/_shared/fixtures";
 
 export interface MemoryIo extends CliIo {
 	/** 写入过的文件, 键为绝对路径. */

@@ -1,7 +1,7 @@
 // JSON Schema → TS + JSDoc: fixtures 逐字比对, TSDoc 零告警, 产物可编译, 以及各类边界写法.
 import { describe, expect, it } from "vitest";
 import type { JsonSchema } from "@jotl/core";
-import { isSkipped, listFixtures, readFixture } from "../../../../test-utils/fixtures.js";
+import { isSkipped, listFixtures, readFixture } from "jotl-shared/fixtures";
 import { GENERATED_HEADER, schemaToTs, tsToSchema } from "../../src/ts/index.js";
 import {
 	PRESET_PATH,

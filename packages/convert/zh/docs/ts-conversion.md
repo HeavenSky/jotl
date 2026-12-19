@@ -4,7 +4,7 @@
 
 本页讲怎样用 `schemaToTs` 把 JSON Schema 2020-12 文档转成 TS 声明，再用 `tsToSchema` 把声明文件读回来。前提是已按 [README](../README.md#快速开始) 装好 `@jotl/convert`。
 
-`schemaToTs` 把类型表达不了的关键字写成 JSDoc 标签，`tsToSchema` 读回同一套写法，两个方向共用一份 [标签协议](./tag-protocol.md)。**生成的 `.d.ts` 经 `tsToSchema` 读回后与原 schema 深度相等**；共享样例 `fixtures/*/types.d.ts` 是测试的比对基准。
+`schemaToTs` 把类型表达不了的关键字写成 JSDoc 标签，`tsToSchema` 读回同一套写法，两个方向共用一份 [标签协议](./tag-protocol.md)。**生成的 `.d.ts` 经 `tsToSchema` 读回后与原 schema 深度相等**；共享样例 `packages/_shared/fixtures/*/types.d.ts` 是测试的比对基准。
 
 ## 转换 schema 并读回
 
@@ -105,7 +105,7 @@ schema 根上带 `"x-ui": { version: 1 }`，因为 `@jotl/core` 的编译器会�
 
 ## schemaToTs 输出什么
 
-输出的排版（生成文件头、声明顺序、缩进、默认导出）见 [共享样例集 README](../../../../fixtures/zh/README.md) 的「TS 输出格式」。根 schema 不是指向 `$defs` 的 `$ref` 时，输出为 `Root` 类型并默认导出，报 `JOTL2006` warning。
+输出的排版（生成文件头、声明顺序、缩进、默认导出）见 [共享样例集 README](../../../_shared/fixtures/zh/README.md) 的「TS 输出格式」。根 schema 不是指向 `$defs` 的 `$ref` 时，输出为 `Root` 类型并默认导出，报 `JOTL2006` warning。
 
 没有 TS 写法的关键字丢弃并报 `JOTL2002`，具体是哪些见 [标签协议](./tag-protocol.md)。
 

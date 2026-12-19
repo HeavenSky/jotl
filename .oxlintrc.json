@@ -1,1 +1,15 @@
-{ "rules": { "unicorn/no-thenable": "off" } }
+{
+	"overrides": [
+		{
+			"files": [
+				"packages/convert/src/migrate/upgrade/versions.ts",
+				"packages/convert/test/migrate/upgrade/detect.test.ts",
+				"packages/convert/test/migrate/upgrade/lenient.test.ts",
+				"packages/core/src/schema/x-ui-meta-schema.ts",
+				"packages/data/test/validate.test.ts",
+				"packages/form/test/core/plan.test.ts"
+			],
+			"rules": { "unicorn/no-thenable": "off" }
+		}
+	]
+}

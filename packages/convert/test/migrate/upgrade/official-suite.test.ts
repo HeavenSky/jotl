@@ -137,7 +137,7 @@ function excludedKeys(draft: SuiteDraft, file: string): string[] {
 		.sort();
 }
 
-it("官方测试集已下载(缺失时先运行 bash scripts/fetch-json-schema-test-suite.sh)", () => {
+it("官方测试集已下载(缺失时先运行 bash scripts/test/fetch-json-schema-test-suite.sh)", () => {
 	expect(suiteAvailable()).toBe(true);
 });
 

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { listFixtures, readFixture } from "../../../test-utils/fixtures.js";
+import { listFixtures, readFixture } from "jotl-shared/fixtures";
 import { COMPONENT_NAMES, CONDITION_OPS, META_KEY_NAMES } from "../../core/src/syntax/builtins.js";
 
 type TextMate = typeof import("vscode-textmate");

@@ -4,7 +4,7 @@ import { migrateFengdie } from "@jotl/convert";
 import { compile, format } from "@jotl/core";
 import { schemaToTs } from "@jotl/convert";
 import { describe, expect, it } from "vitest";
-import { readFixture, sortByKey } from "../../../test-utils/fixtures.js";
+import { readFixture, sortByKey } from "jotl-shared/fixtures";
 import {
 	CLI_FIXTURES,
 	SHARED_FIXTURES,

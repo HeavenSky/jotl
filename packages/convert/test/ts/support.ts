@@ -6,7 +6,7 @@ import { TSDocConfiguration, TSDocParser } from "@microsoft/tsdoc";
 import { TSDocConfigFile } from "@microsoft/tsdoc-config";
 import ts from "typescript";
 import type { SchemaToTsOptions } from "../../src/ts/index.js";
-import type { Fixture } from "../../../../test-utils/fixtures.js";
+import type { Fixture } from "jotl-shared/fixtures";
 
 export const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const PRESET_PATH = join(PACKAGE_DIR, "tsdoc.json");

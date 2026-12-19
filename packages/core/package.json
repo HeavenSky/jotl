@@ -20,9 +20,14 @@
 	},
 	"scripts": {
 		"build": "tsc -b",
-		"typecheck:test": "tsc -p tsconfig.test.json"
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.test.json"
 	},
 	"devDependencies": {
-		"dayjs": "^1.11.23"
+		"@types/node": "^26.6.4",
+		"dayjs": "^1.11.23",
+		"jotl-shared": "workspace:../_shared",
+		"typescript": "6.0.3",
+		"vitest": "^5.0.3"
 	}
 }

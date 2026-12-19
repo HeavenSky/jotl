@@ -1,7 +1,7 @@
 // 诊断(E2): 编译器诊断到 LSP 诊断的位置与级别换算, 组件未注册警告(K3), 扩展组件登记, 快速修复.
 import { describe, expect, it } from "vitest";
 import { type Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
-import { readFixture } from "../../../test-utils/fixtures.js";
+import { readFixture } from "jotl-shared/fixtures";
 import { getCodeActions, getDiagnostics, readInitializationOptions } from "../src/index.js";
 import { URI } from "./helpers.js";
 

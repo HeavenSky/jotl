@@ -16,7 +16,7 @@ pnpm --filter @jotl/form run build:css
 
 jsdom 不计算样式，以下各项只能在真实浏览器中核对。
 
-1. 在仓库根运行 `pnpm build`。
+1. 在仓库根运行 `pnpm --filter '@jotl/form...' run build`。
 2. 在依赖 `@jotl/form` 的包（如 `apps/playground`）中运行 `node --input-type=module -e "console.log(import.meta.resolve('@jotl/form/style.css'))"`。预期输出 `packages/form/style.css` 的 `file://` 路径。
 3. 在任一 React 19 + Vite 页面中 `import "@jotl/form/style.css"`，渲染一个同时含有字符串、数字、枚举、布尔、图片、对象分组、对象数组、可空字段、联合、字典、递归引用，以及 `[layout: 'tabs']` 与 `[layout: 'grid', columns: 3]` 对象的 schema，再按下表逐项核对。
 

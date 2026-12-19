@@ -16,13 +16,13 @@ TextMate 语法 `syntaxes/jotl.tmLanguage.json`,
 ### 构建与打包
 
 ```sh
-pnpm build
+pnpm --filter 'vscode-jotl^...' run build
 pnpm --filter ./packages/vscode run package
 mkdir -p .ai-ctx/cache/vscode-verify/pack
 cp "packages/vscode/artifacts/vscode-jotl-$(node -p "require('./packages/vscode/package.json').version").vsix" .ai-ctx/cache/vscode-verify/pack/jotl.vsix
 ```
 
-- `package` 先跑 `vscode:prepublish` 生产构建, 构建只读各依赖包的 `dist/`, 所以先 `pnpm build`.
+- `package` 先跑 `vscode:prepublish` 生产构建, 构建只读各依赖包的 `dist/`, 所以先 `pnpm --filter 'vscode-jotl^...' run build`.
 - 产物文件名随 `package.json` 的 `version` 变化; 打包流程与内容断言见 [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 ### 安装与启动独立实例
@@ -137,7 +137,7 @@ mkdir -p .ai-ctx/cache/vscode-verify/node && cd .ai-ctx/cache/vscode-verify/node
   && echo '{"name":"verify-node","private":true}' > package.json && pnpm add playwright-core && cd -
 export JOTL_VERIFY_SHOTS="$PWD/.ai-ctx/cache/sav_$(date '+%Y%m%d_%H%M%S')_vscode插件验证"
 mkdir -p "$JOTL_VERIFY_SHOTS"
-node packages/vscode/scripts/verify-drive.mjs -e "await h.openFile('fixtures/013-x-ui-basic/source.jotl'); log(await h.problems('未注册')); await h.shot('02-problems')"
+node packages/vscode/scripts/verify-drive.mjs -e "await h.openFile('packages/_shared/fixtures/013-x-ui-basic/source.jotl'); log(await h.problems('未注册')); await h.shot('02-problems')"
 node packages/vscode/scripts/verify-drive.mjs packages/vscode/scripts/verify-debounce.mjs
 ```
 
@@ -153,7 +153,7 @@ node packages/vscode/scripts/verify-drive.mjs packages/vscode/scripts/verify-deb
 ## 用例
 
 第 1 至 26 条原为 README 中的手工验证步骤; 第 27 条起是新增用例; 第 34 至 41 条覆盖显示语言切换与扩展组件模块(素材见 "扩展组件模块素材").
-"scratch" 指 `.ai-ctx/cache/vscode-verify/` 下的临时文件.
+"scratch" 指 `.ai-ctx/cache/vscode-verify/` 下的临时文件; 表中的 `fixtures/` 指仓库的 `packages/_shared/fixtures/`.
 
 | 编号 | 文件/前置                                                                                                                    | 操作                                                                                                                                                                                              | 预期结果                                                                                                                                                                                                                                       |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,7 +1,7 @@
 // 共享样例集: 编译结果与 schema.json 深度相等, 期望诊断按集合相等.
 import { orderKeywords } from "../../src/schema/index.js";
 import { describe, expect, it } from "vitest";
-import { listFixtures, readFixture, sortByKey } from "../../../../test-utils/fixtures.js";
+import { listFixtures, readFixture, sortByKey } from "jotl-shared/fixtures";
 import { compile } from "../../src/syntax/index.js";
 
 const fixtures = listFixtures().map(readFixture);

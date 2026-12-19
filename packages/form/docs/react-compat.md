@@ -24,5 +24,5 @@ pnpm add @jotl/form react react-dom
 In this repository, the following command runs the compatibility tests against React 16, 17, 18 and 19 in turn and stops at the first failing version:
 
 ```sh
-pnpm --filter @jotl/form run test:react-compat
+pnpm --filter @jotl/form run test:compat
 ```

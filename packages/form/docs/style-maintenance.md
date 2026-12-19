@@ -16,7 +16,7 @@ This rebuilds `style.css` from the entry `style.entry.css`, unminified. `test/pa
 
 jsdom does not compute styles, so the following can only be checked in a real browser.
 
-1. Run `pnpm build` at the repository root.
+1. Run `pnpm --filter '@jotl/form...' run build` at the repository root.
 2. In a package that depends on `@jotl/form` (for example `apps/playground`), run `node --input-type=module -e "console.log(import.meta.resolve('@jotl/form/style.css'))"`. Expected: the `file://` path of `packages/form/style.css`.
 3. In any React 19 + Vite page, `import "@jotl/form/style.css"` and render a schema containing strings, numbers, enums, booleans, images, object groups, object arrays, nullable fields, unions, dictionaries, recursive references, and objects with `[layout: 'tabs']` and `[layout: 'grid', columns: 3]`. Then check each row of the table below.
 

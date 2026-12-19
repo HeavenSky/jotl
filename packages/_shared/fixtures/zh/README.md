@@ -2,7 +2,7 @@
 
 [English](../README.md) · **简体中文**
 
-`fixtures/` 中的样例是各包测试共同比对的期望值，修改已有样例就是修改契约，各包都要同步跟进。本页说明样例的目录、比较口径与期望输出的约定；测试经 `test-utils/fixtures.ts` 读取样例。语法与契约以 [Jotl 规范](../../zh/docs/spec/jotl.md)和 [x-ui 规范](../../zh/docs/spec/x-ui.md)为准。
+`packages/_shared/fixtures/` 中的样例是各包测试共同比对的期望值，修改已有样例就是修改契约，各包都要同步跟进。本页说明样例的目录、比较口径与期望输出的约定；测试经 `packages/_shared/test/fixtures.ts` 读取样例。语法与契约以 [Jotl 规范](../../../../zh/docs/spec/jotl.md)和 [x-ui 规范](../../../../zh/docs/spec/x-ui.md)为准。
 
 ## 目录
 

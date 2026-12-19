@@ -1,7 +1,7 @@
 // TS + JSDoc → JSON Schema: fixtures 反向转换, 往返稳定, 别名兼容与不支持特性的诊断.
 import { describe, expect, it } from "vitest";
 import type { Diagnostic, JsonSchema } from "@jotl/core";
-import { isSkipped, listFixtures, readFixture } from "../../../../test-utils/fixtures.js";
+import { isSkipped, listFixtures, readFixture } from "jotl-shared/fixtures";
 import { compile, print } from "@jotl/core";
 import {
 	GENERATED_HEADER,

@@ -32,7 +32,7 @@ pnpm --filter @jotl/playground dev
 - **并排对照全部产物。** 「JSON Schema」「TS 输出」「表单预览」「降级调试」四个页签分别显示 schema、TS 声明、渲染出的表单，以及每个节点实际使用的 widget 和降级记录。
 - **按用户视角试用表单。** 呈现方式可在层级与平铺之间切换，初始数据可选默认值或 Mock，「当前表单数据」实时更新。上传的图片只在浏览器内生成 `blob:` 地址，不发网络请求。
 - **接入自己的 widget。** 在 `jotl.config.json` 页签登记一个 ESM 的 React 组件，例如 `{ "base": "integer", "module": "./widgets/rating.js", "export": "default" }`，源码中写 `score: Stars` 即可使用。细节见[加载自己的 widget 模块](#加载自己的-widget-模块)。
-- **从可运行的示例起步。** 示例下拉的第一项是 `v1-showcase`（`src/examples/showcase.jotl`），其后是 `widget-module`、`fengdie-demo` 和全部 `fixtures/*/source.jotl`。源码保存在浏览器中，刷新后恢复；界面可在中文与 English 之间切换。
+- **从可运行的示例起步。** 示例下拉的第一项是 `v1-showcase`（`src/examples/showcase.jotl`），其后是 `widget-module`、`fengdie-demo` 和全部 `packages/_shared/fixtures/*/source.jotl`。源码保存在浏览器中，刷新后恢复；界面可在中文与 English 之间切换。
 - **直接粘贴 fengdie DSL schema。** 凤蝶编辑器语法（`.schema`，及其 `toJson` 产物 fengdie JSON schema，`.json`）会在编译前迁移为 Jotl，见[粘贴 fengdie DSL schema](#粘贴-fengdie-dsl-schema)。
 
 已有普通 JSON Schema 时，可以粘贴文档或从 URL 导入，查看表单并生成 TypeScript 和 Jotl。见[预览已有 JSON Schema](../../../zh/docs/integration.md#预览已有-json-schema)。
@@ -61,14 +61,14 @@ widget 模块是满足字段级 widget 契约（`value`、`onChange`、`onBlur`�
 ```sh
 pnpm --filter @jotl/playground run build     # 类型检查 + 生产构建, 产物在 apps/playground/dist
 pnpm --filter @jotl/playground preview       # 本地预览生产构建
-pnpm exec vitest run apps/playground         # 单测
+pnpm --filter @jotl/playground test          # 单测
 ```
 
 - 生产构建用相对路径引用资源，`dist` 部署到任意子路径都能打开。
 - 表单样式按 Tailwind 宿主方式接入：`src/jotl.css` 引入 `@jotl/form/tailwind.css`，由 `@tailwindcss/vite` 编译，扫描各包的 `src`，不经过预编译的 `style.css`。
 - 生产构建报错 `typescript 被打包进了 …` 时，说明 TypeScript 编译器进入了产物；先排查是否有代码从 `@jotl/convert/from-ts` 导入。
 - 开发服务器不做摇树，首次打开会加载完整的 `typescript` 包，比生产构建慢；生产产物不含它。
-- `fixtures/` 下新增的样例在构建时打包，重新构建或重启开发服务器后才出现在下拉中。
+- `packages/_shared/fixtures/` 下新增的样例在构建时打包，重新构建或重启开发服务器后才出现在下拉中。
 - 源码保存在 `localStorage` 的 `jotl-playground:source` 键中。清除该键后刷新，回到 `v1-showcase`。
 
 ## 不适合的场景
@@ -79,7 +79,7 @@ Playground 只在一个浏览器标签页里编辑一份源码，不读取项目
 
 - [人工验收](./docs/acceptance.md)：发布前需要在真实浏览器中核对的项目
 - [Jotl 语言规范](../../../zh/docs/spec/jotl.md)与 [x-ui 规范](../../../zh/docs/spec/x-ui.md)
-- [共享样例集](../../../fixtures/zh/README.md)：示例下拉中列出的样例
+- [共享样例集](../../../packages/_shared/fixtures/zh/README.md)：示例下拉中列出的样例
 
 ## 许可证
 

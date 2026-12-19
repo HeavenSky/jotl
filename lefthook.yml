@@ -1,18 +1,9 @@
-# 提交门禁: 只对暂存文件做快速检查(oxlint + oxfmt --check); 完整门禁仍是仓库根的 pnpm check, CI 同链.
-# oxfmt 的 exclude 与 .oxfmtrc.json 的 ignorePatterns 对齐: 生成物与 fixtures 不参与格式检查.
+# 提交前只检查暂存涉及的文件, 不改写工作区或暂存区.
 pre-commit:
-    skip:
-        - merge
-        - rebase
-    commands:
-        oxlint:
-            glob: "*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
-            run: pnpm exec oxlint --deny-warnings {staged_files}
-        oxfmt:
-            glob: "*.{js,mjs,cjs,ts,mts,cts,jsx,tsx,css,md,json,jsonc,yml,yaml,html,toml}"
-            exclude:
-                - "*.min.*"
-                - "fixtures/**"
-                - "packages/*/test/fixtures/**"
-                - "packages/form/style.css"
-            run: pnpm exec oxfmt --check {staged_files}
+    jobs:
+        - name: oxlint
+          glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+          run: pnpm run lint:check --no-error-on-unmatched-pattern -- {staged_files}
+        - name: oxfmt
+          glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,css,html,yaml,yml,toml}"
+          run: pnpm run fmt:check --no-error-on-unmatched-pattern -- {staged_files}

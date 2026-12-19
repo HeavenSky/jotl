@@ -1,9 +1,9 @@
-// 共享样例集(fixtures/)的读取工具, 供各包测试按相对路径导入.
+// 为各包测试提供同一套样例读取和排序逻辑.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// 先把本文件 URL 转成路径再拼接: jsdom 环境下 Vite 会把 `new URL("../fixtures/", import.meta.url)` 改写成 http 地址.
+// 先转成本地路径, 避免 jsdom 下 Vite 将 new URL 的相对资源改写成 HTTP 地址.
 export const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 
 export interface ExpectedError {

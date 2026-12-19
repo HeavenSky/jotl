@@ -21,7 +21,8 @@
 	},
 	"scripts": {
 		"build": "tsc -b",
-		"typecheck:test": "tsc -p tsconfig.test.json"
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.test.json"
 	},
 	"dependencies": {
 		"@jotl/core": "workspace:~",
@@ -30,12 +31,16 @@
 	"devDependencies": {
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/react": "^16.3.3",
+		"@types/node": "^26.6.4",
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
 		"antd": "^6.6.6",
+		"jotl-shared": "workspace:../_shared",
 		"jsdom": "^30.1.2",
 		"react": "^19.3.0",
-		"react-dom": "^19.3.0"
+		"react-dom": "^19.3.0",
+		"typescript": "6.0.3",
+		"vitest": "^5.0.3"
 	},
 	"peerDependencies": {
 		"antd": "^5.0.0 || ^6.0.0",

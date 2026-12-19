@@ -90,7 +90,7 @@ describe("用法错误: 退出码 2, 不输出结果", () => {
 		["--out 与输入相同", ["compile", SOURCE, "--out", SOURCE], "JOTL9008"],
 		[
 			"--out 换一种写法指向输入",
-			["defaults", SOURCE, "--out", `./${SHARED_FIXTURES}/../${SOURCE}`],
+			["defaults", SOURCE, "--out", `./packages/../${SOURCE}`],
 			"JOTL9008",
 		],
 	];

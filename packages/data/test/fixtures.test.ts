@@ -1,7 +1,7 @@
 // 用共享样例验收 getDefaults(defaults.json)与 validate(valid/ 全部通过, invalid/ 的错误按 {code, pointer} 集合相等).
 import { describe, expect, it } from "vitest";
 import type { JsonSchema } from "@jotl/core";
-import { listFixtures, readFixture, sortByKey } from "../../../test-utils/fixtures.js";
+import { listFixtures, readFixture, sortByKey } from "jotl-shared/fixtures";
 import { getDefaults, validate } from "../src/index.js";
 
 for (const name of listFixtures()) {

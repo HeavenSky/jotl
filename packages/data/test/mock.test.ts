@@ -1,7 +1,7 @@
 // mock: 按 seed 可复现, 结果通过 validate, 无法满足的约束给出 warning.
 import { describe, expect, it } from "vitest";
 import type { JsonSchema } from "@jotl/core";
-import { listFixtures, readFixture } from "../../../test-utils/fixtures.js";
+import { listFixtures, readFixture } from "jotl-shared/fixtures";
 import { mock, validate } from "../src/index.js";
 
 const SEEDS = [1, 2, 3, 42, 2026];

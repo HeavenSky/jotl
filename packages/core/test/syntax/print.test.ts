@@ -6,7 +6,7 @@ import {
 	orderKeywords,
 } from "../../src/schema/index.js";
 import { describe, expect, it } from "vitest";
-import { listFixtures, readFixture } from "../../../../test-utils/fixtures.js";
+import { listFixtures, readFixture } from "jotl-shared/fixtures";
 import { compile, format, print } from "../../src/syntax/index.js";
 import { FILE, codes } from "./helpers.js";
 

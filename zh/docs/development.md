@@ -17,33 +17,22 @@
 2. 把固定版本的官方 JSON-Schema-Test-Suite 下载到 `vendor/json-schema-test-suite/`（不入库）。`@jotl/convert` 与 `@jotl/data` 的测试依赖它，缺少时这些测试失败；已是固定版本时重跑脚本会跳过下载。
 
     ```sh
-    bash scripts/fetch-json-schema-test-suite.sh
+    bash scripts/test/fetch-json-schema-test-suite.sh
     ```
 
-3. 构建全部包到各自的 `dist/`：
+3. 先检查仓库约定和发布脚本，再按依赖顺序构建、检查类型、测试各包和应用，最后运行包内专属检查：
 
     ```sh
-    pnpm build
-    ```
-
-4. 运行全部测试：
-
-    ```sh
-    pnpm test
+    pnpm run check:repo
+    pnpm run check:packages
     ```
 
 ## 命令
 
-| 命令                                          | 作用                                                                                                                         |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`                                  | `tsc -b`：构建全部包到各自的 `dist/`                                                                                         |
-| `pnpm test`                                   | 运行 `packages/*/test/` 与 `apps/*/test/` 下的全部用例                                                                       |
-| `pnpm lint`                                   | 用 oxlint 做 lint 并自动修复；`pnpm lint:check` 只检查                                                                       |
-| `pnpm fmt`                                    | 用 oxfmt 格式化；`pnpm fmt:check` 只检查。配置是仓库根目录的 `.oxfmtrc.json`                                                 |
-| `pnpm check`                                  | lint、格式检查、构建、各包测试代码的类型检查（`typecheck:test`）、全部测试，最后生产构建 playground                          |
-| `pnpm clean`                                  | 清除构建产物                                                                                                                 |
-| `pnpm --filter @jotl/playground dev`          | 启动 playground 开发服务器，需先 `pnpm build`。详见 [playground README](../../apps/playground/zh/README.md)                  |
-| `pnpm --filter ./packages/vscode run package` | 把 VS Code 插件打包为 vsix，需先 `pnpm build`。详见 [`packages/vscode/DEVELOPMENT.md`](../../packages/vscode/DEVELOPMENT.md) |
+- 只构建某个包和它的依赖：`pnpm --filter '@jotl/core...' run build`。随后用 `pnpm --filter @jotl/core test` 测试。
+- 验证 React 兼容性：`pnpm --filter @jotl/form run test:compat`。
+- 只检查代码和格式：`pnpm lint:check`、`pnpm fmt:check`。需要修复时依次执行 `pnpm lint`、`pnpm fmt`。
+- 构建完成后用 `pnpm --filter @jotl/playground dev` 启动 [playground](../../apps/playground/zh/README.md)，或用 `pnpm --filter ./packages/vscode run package` [打包插件](../../packages/vscode/DEVELOPMENT.md)。
 
 ## 各部分的位置
 
@@ -63,41 +52,19 @@
 
 其他目录：
 
-| 目录          | 内容                                                                                                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/spec/`  | 对外契约：[Jotl 语法](spec/jotl.md)、[`x-ui`](spec/x-ui.md)、[原生 HTML widget](spec/html-widgets.md)、[关键字对照](spec/keyword-mapping.md)；中文版在 `zh/docs/spec/` |
-| `fixtures/`   | 各包测试共用的样例与期望值，约定见 [fixtures/zh/README.md](../../fixtures/zh/README.md)                                                                                |
-| `test-utils/` | 测试读取样例的工具                                                                                                                                                     |
-| `scripts/`    | 仓库脚本                                                                                                                                                               |
-| `vendor/`     | JSON-Schema-Test-Suite 的下载位置，不入库                                                                                                                              |
+- 对外契约：[Jotl 语法](spec/jotl.md)、[`x-ui`](spec/x-ui.md)、[原生 HTML widget](spec/html-widgets.md)、[关键字对照](spec/keyword-mapping.md)；中文版在 `zh/docs/spec/`
+- [共享样例](../../packages/_shared/fixtures/zh/README.md)在 `packages/_shared/fixtures/`，读取工具在 `packages/_shared/test/`。
+- 各包自行管理测试配置，按需继承 `packages/_shared/tsconfig.base.json`。仓库脚本按职责放在 `scripts/`，下载的测试集放在 `vendor/`，不提交。
 
 ## 发布
 
-**改版本号并推送到 `main`，其余自动完成。** 推送到 `main` 且改动了 `packages/*/package.json` 时，`.github/workflows/npm-release.yml` 按依赖顺序发布 npm 上还没有的版本，并为每个包推送 `<包目录名>@<版本>` 标签。随后调度 `.github/workflows/vscode-release.yml`，有 GitHub Release 的 VSIX 时直接复用，并在发布前检查各已配置市场。在 `main` 上手动运行 npm-release 并把 `packages` 填为 `all` 效果相同。勾选 `dry_run` 时只构建并做冒烟测试。
+**推送 main 只运行检查，不发布。** 先更新包版本和该包 CHANGELOG，推送到 main。在同一提交上推送一个 `目录名@版本` 标签，例如 `core@1.2.3` 发布 `@jotl/core`，`core@1.3.0-beta.1` 发布到 next。本地先用 `TARGET=core pnpm run release:dry` 验证打包、安装、导入和 CLI 帮助。
 
-单个包仍可推送各自的标签单独发布：`<包目录名>@<版本>` 经 `.github/workflows/npm-release.yml` 发布 `packages/<包目录名>`，`vscode-v<版本>` 经 `.github/workflows/vscode-release.yml` 发布插件。两者都会等标签所在提交的 CI 通过，并跳过已发布的版本（npm 包查 npm，插件查各个市场），所以失败后重跑是安全的。自上一个 `vscode-v*` 标签以来，打包进插件的源码有改动时，CI 会给出警告。插件在构建时把 `@jotl/language-server`、`@jotl/form` 及其依赖的工作区源码打进包里，运行时不从 npm 加载，所以发布 npm 包从不要求重发插件；想让插件用户拿到这些包的改动时再发插件。
+不想自己打标签时，在 main 上手动运行 [Release](../../.github/workflows/npm-release.yml)。`targets` 填单个包目录、目录列表（如 `core,convert`）或 `all`（未打标签的版本）。默认只预演。取消 `dry_run` 后，工作流才会创建缺少的标签并按依赖顺序发布。`workspace:~` 会换成对应的版本范围，同批安装验证使用本次打出的归档。单独发布下游包时，上游版本必须已在 npm 可用。
 
-按标签发布单个包：
+工作流确认目标提交的 main CI 通过，将产物和当前版本说明保存在 GitHub Release 草稿，渠道成功后公开。失败时重跑失败的任务，或在 main 手动运行并输入一个已有完整标签补发。补发按标签定位提交，复用已保存的附件。不要移动标签。
 
-1. 改该包 `package.json` 的 `version`，提交并推送到 `main`；这一步已经会发布它，只有自动运行被跳过或失败时才需要推标签。
-2. 推送标签，以 `packages/core` 为例：
-
-    ```sh
-    git tag core@0.0.2 && git push origin core@0.0.2
-    ```
-
-包之间经 `workspace:~` 互相依赖，打包时写成 `~<依赖包当前版本>`（例如 `~0.0.2`，匹配 `>=0.0.2 <0.1.0`），所以依赖包发布补丁版本时不必重发依赖它的包。依赖方要用到新版本时先发布被依赖的包；有破坏性变更时升 minor 版本。发布前，工作流会在空目录里用 npm 安装打好的 tarball 及其 peer 依赖并导入入口，带 `bin` 的包还会运行一次 `--version`。这一步从 npm 安装 `@jotl/*` 依赖，所以依赖的版本还没发布时，发布会失败。
-
-npm 发布走 Trusted Publishing，仓库里不存 npm token。每个包需要登记一次信任关系，新包要先手动发布一次才能登记。一次性登记全部包：第一个包做 2FA 时勾选「5 分钟内跳过两步验证」，其余包不再确认：
-
-```sh
-for f in packages/*/package.json; do
-  name=$(node -p "const p=require('./$f'); p.private ? '' : p.name")
-  [ -n "$name" ] && npm trust github "$name" --repo HeavenSky/jotl --file npm-release.yml --allow-publish --yes && sleep 2
-done
-```
-
-插件 workflow 需要 secret `VSCE_PAT`（VS Code Marketplace）与 `OVSX_PAT`（Open VSX），缺哪个就跳过哪个市场。发布到 Open VSX 用钉死版本的 `ovsx`。
+npm 通过 Trusted Publishing 发布。为每个包登记 `HeavenSky/jotl` 和 `npm-release.yml`，允许直接发布。插件使用 `vscode@1.2.3`（正式）或 `vscode@1.2.3-pre`（预览），清单版本只写数字，同一版本不可跨渠道。保留历史 `vscode-v*` 标签。Marketplace 需要 `VSCE_PAT`，配置 `OVSX_PAT` 后同时发布到 Open VSX。
 
 ## 待解决事项
 

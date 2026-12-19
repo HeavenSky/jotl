@@ -86,7 +86,7 @@ describe("官方测试集 draft2020-12 跑 ajv/dist/2020", () => {
 	it("测试集已下载", () => {
 		expect(
 			suiteAvailable,
-			"缺少 vendor/json-schema-test-suite/, 先运行 bash scripts/fetch-json-schema-test-suite.sh"
+			"缺少 vendor/json-schema-test-suite/, 先运行 bash scripts/test/fetch-json-schema-test-suite.sh"
 		).toBe(true);
 	});
 	if (!suiteAvailable) return;

@@ -258,7 +258,7 @@ const registry = createAntdRegistry({ dayjs });
 
 ```sh
 pnpm install
-pnpm build
+pnpm --filter '@jotl/playground^...' run build
 pnpm --filter @jotl/playground dev
 ```
 

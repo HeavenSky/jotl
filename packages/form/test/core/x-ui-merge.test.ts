@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JsonSchemaObject } from "@jotl/core";
-import { readFixture } from "../../../../test-utils/fixtures.js";
+import { readFixture } from "jotl-shared/fixtures";
 import { plan, resolveXUi } from "../../src/core/index.js";
 import { builtinRegistry, dataRoot, findNode, planOk, widget } from "./helpers.js";
 

@@ -1,5 +1,5 @@
 // 用 esbuild 打包插件产物: CommonJS 的扩展入口与语言服务入口(只有 vscode 是外部依赖), 浏览器端的预览脚本(含 React 与表单组件)及表单样式, 扩展组件模块共用 React 的垫片, 以及 x-ui 编辑用与 jotl.config.json 的 JSON Schema.
-// 用法: node build.mjs [--production] [--watch]; 依赖各 workspace 包已构建的 dist/, 缺少时先在仓库根执行 pnpm build.
+// 用法: node build.mjs [--production] [--watch]; 依赖各 workspace 包已构建的 dist/, 缺少时先在仓库根执行 pnpm --filter 'vscode-jotl^...' run build.
 import { getLocale, setLocale } from "@jotl/form";
 import { createJotlConfigJsonSchema, createXUiJsonSchema } from "@jotl/language-server";
 import { build, context } from "esbuild";

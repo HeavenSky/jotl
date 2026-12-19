@@ -2,7 +2,7 @@
 import type { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { xUiMetaSchema, type JsonSchema } from "@jotl/core";
-import { isSkipped, listFixtures, readFixture } from "../../../test-utils/fixtures.js";
+import { isSkipped, listFixtures, readFixture } from "jotl-shared/fixtures";
 import { SYNTAX_DIAGNOSTICS } from "../../core/src/syntax/diagnostics.js";
 import { DATA_DIAGNOSTICS } from "../src/diagnostics.js";
 import { createAjv as createDataAjv, enableJsonContent } from "../src/ajv-instance.js";

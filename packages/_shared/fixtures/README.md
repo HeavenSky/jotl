@@ -2,7 +2,7 @@
 
 **English** · [简体中文](./zh/README.md)
 
-The samples in `fixtures/` are the expected values that every package's tests compare against, so changing an existing sample changes the contract and every package has to follow. This page describes the sample layout, the comparison rules and the expected-output conventions; tests read the samples through `test-utils/fixtures.ts`. Syntax and contracts follow the [Jotl spec](../docs/spec/jotl.md) and the [x-ui spec](../docs/spec/x-ui.md).
+The samples in `packages/_shared/fixtures/` are the expected values that every package's tests compare against, so changing an existing sample changes the contract and every package has to follow. This page describes the sample layout, the comparison rules and the expected-output conventions; tests read the samples through `packages/_shared/test/fixtures.ts`. Syntax and contracts follow the [Jotl spec](../../../docs/spec/jotl.md) and the [x-ui spec](../../../docs/spec/x-ui.md).
 
 ## Layout
 

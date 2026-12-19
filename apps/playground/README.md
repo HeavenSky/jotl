@@ -32,7 +32,7 @@ Open the printed address and paste the example to see all three outputs.
 - **Compare all outputs side by side.** The "JSON Schema", "TS output", "Form preview" and "Degrade debug" tabs show the schema, the TS declarations, the rendered form and, for each node, the widget used and any fallback.
 - **Try the form the way users will.** Switch the layout between Nest and Flat, fill the form with defaults or Mock data, and watch "Current form data" update live. Image uploads stay in the browser as `blob:` URLs and send no network request.
 - **Plug in your own widgets.** Register an ESM React component in the `jotl.config.json` tab, for example `{ "base": "integer", "module": "./widgets/rating.js", "export": "default" }`, then use it in the source as `score: Stars`. Details are in [Load your own widget modules](#load-your-own-widget-modules).
-- **Start from working examples.** The example dropdown opens with `v1-showcase` (`src/examples/showcase.jotl`), followed by `widget-module`, `fengdie-demo` and every `fixtures/*/source.jotl`. Your source is saved in the browser and restored after a reload, and the UI switches between 中文 and English.
+- **Start from working examples.** The example dropdown opens with `v1-showcase` (`src/examples/showcase.jotl`), followed by `widget-module`, `fengdie-demo` and every `packages/_shared/fixtures/*/source.jotl`. Your source is saved in the browser and restored after a reload, and the UI switches between 中文 and English.
 - **Paste a fengdie DSL schema directly.** Fengdie editor syntax (`.schema`, and its `toJson` output, fengdie JSON schema, `.json`) is migrated to Jotl before compiling; see [Paste a fengdie DSL schema](#paste-a-fengdie-dsl-schema).
 
 For a regular JSON Schema, paste the document or import it from a URL to preview the form and generate TypeScript and Jotl. See [Preview an existing JSON Schema](../../docs/integration.md#preview-an-existing-json-schema).
@@ -61,14 +61,14 @@ Run these at the repository root:
 ```sh
 pnpm --filter @jotl/playground run build     # type check + production build, output in apps/playground/dist
 pnpm --filter @jotl/playground preview       # preview the production build locally
-pnpm exec vitest run apps/playground         # unit tests
+pnpm --filter @jotl/playground test          # unit tests
 ```
 
 - The production build uses relative asset paths, so `dist` works when deployed under any sub-path.
 - Form styles are wired in the Tailwind-host way: `src/jotl.css` imports `@jotl/form/tailwind.css`, compiled by `@tailwindcss/vite`, which scans each package's `src` instead of using the precompiled `style.css`.
 - If the production build fails with `typescript 被打包进了 …` ("typescript was bundled into …"), the TypeScript compiler has ended up in the output; check first whether something imports from `@jotl/convert/from-ts`.
 - The dev server does not tree-shake, so its first load fetches the full `typescript` package and is slower than the production build, which does not contain it.
-- New samples under `fixtures/` are bundled at build time; rebuild or restart the dev server to see them in the dropdown.
+- New samples under `packages/_shared/fixtures/` are bundled at build time; rebuild or restart the dev server to see them in the dropdown.
 - The source is stored under the `jotl-playground:source` key in `localStorage`. Clear it and reload to return to `v1-showcase`.
 
 ## Where it does not fit
@@ -79,7 +79,7 @@ The Playground edits one source file in one browser tab; it does not read your p
 
 - [Manual acceptance](./docs/acceptance.md): what to check in a real browser before a release
 - [Jotl language spec](../../docs/spec/jotl.md) and [x-ui spec](../../docs/spec/x-ui.md)
-- [Shared fixtures](../../fixtures/README.md): the samples listed in the example dropdown
+- [Shared fixtures](../../packages/_shared/fixtures/README.md): the samples listed in the example dropdown
 
 ## License
 

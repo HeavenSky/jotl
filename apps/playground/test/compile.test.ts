@@ -2,7 +2,7 @@
 import { schemaToTs } from "@jotl/convert";
 import type { JsonSchema, Result } from "@jotl/core";
 import { describe, expect, it } from "vitest";
-import { isSkipped, listFixtures, readFixture, sortByKey } from "../../../test-utils/fixtures.js";
+import { isSkipped, listFixtures, readFixture, sortByKey } from "jotl-shared/fixtures";
 import {
 	PLAYGROUND_FILE,
 	allDiagnostics,

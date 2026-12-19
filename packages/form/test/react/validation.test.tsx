@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { FIXTURES_DIR as FIXTURES } from "jotl-shared/fixtures";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { parentPointer, type Diagnostic, type JsonSchema } from "@jotl/core";
@@ -11,9 +11,6 @@ import type { ReactNode } from "react";
 import { createDefaultRegistry, nodeId } from "../../src/react/index.js";
 import { byPath, errorsAt, FORM_ID, formErrors, renderForm } from "./helpers.js";
 import { compositeRegistry, probeField } from "./widgets.js";
-
-// jsdom 环境按 web 模式转换模块, Vite 会把 test-utils 中的 new URL("../fixtures/", import.meta.url) 改写为 http 地址, 因此这里直接读样例目录.
-const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../fixtures");
 
 interface InvalidCase {
 	name: string;

@@ -258,7 +258,7 @@ From the Jotl repository root, start the workspace Playground to try the schema 
 
 ```sh
 pnpm install
-pnpm build
+pnpm --filter '@jotl/playground^...' run build
 pnpm --filter @jotl/playground dev
 ```
 

@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compile } from "@jotl/core";
 import type { JsonSchema } from "@jotl/core";
-import { readFixture } from "../../../../test-utils/fixtures.js";
+import { readFixture } from "jotl-shared/fixtures";
 import { JotlForm, nodeId, type DegradeEvent, type JotlFormHandle } from "../../src/react/index.js";
 
 afterEach(cleanup);
@@ -21,13 +21,11 @@ function compileFixture(name: string): JsonSchema {
 
 function input(formId: string, path: string): HTMLInputElement {
 	const el = document.getElementById(nodeId(formId, path));
-	if (
-		!(
-			el instanceof HTMLInputElement ||
-			el instanceof HTMLSelectElement ||
-			el instanceof HTMLTextAreaElement
-		)
-	) {
+	if (!(
+		el instanceof HTMLInputElement ||
+		el instanceof HTMLSelectElement ||
+		el instanceof HTMLTextAreaElement
+	)) {
 		throw new Error(`找不到 ${path} 的输入控件`);
 	}
 	return el as HTMLInputElement;

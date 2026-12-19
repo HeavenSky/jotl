@@ -2,7 +2,7 @@
 import { compile } from "@jotl/core";
 import { schemaToTs } from "@jotl/convert";
 import { describe, expect, it } from "vitest";
-import { listFixtures, readFixture } from "../../../test-utils/fixtures.js";
+import { listFixtures, readFixture } from "jotl-shared/fixtures";
 import { getJsonSchemaPreview, getPreview } from "../src/index.js";
 import { URI } from "./helpers.js";
 

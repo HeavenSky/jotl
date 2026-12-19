@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JsonSchema, JsonSchemaObject } from "@jotl/core";
-import { listFixtures, readFixture } from "../../../../test-utils/fixtures.js";
+import { listFixtures, readFixture } from "jotl-shared/fixtures";
 import {
 	DEFAULT_MAX_DEPTH,
 	createRegistry,

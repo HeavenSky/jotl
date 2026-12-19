@@ -15,6 +15,7 @@ import { defineConfig } from "vitest/config";
  */
 export default defineConfig({
 	test: {
+		setupFiles: ["../_shared/test/locale-zh.ts"],
 		include: ["test/**/*.test.{ts,tsx,mjs}"],
 		exclude: ["test/performance/**"],
 		environment: "node",

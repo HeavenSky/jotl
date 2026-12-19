@@ -22,7 +22,7 @@ import {
 	PublishDiagnosticsNotification,
 } from "vscode-languageserver/node";
 import { parse } from "@jotl/core";
-import { listFixtures, readFixture, sortByKey } from "../../../test-utils/fixtures.js";
+import { listFixtures, readFixture, sortByKey } from "jotl-shared/fixtures";
 import { createServer } from "../src/index.js";
 
 let client: ProtocolConnection;

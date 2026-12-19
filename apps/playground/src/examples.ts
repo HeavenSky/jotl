@@ -18,7 +18,7 @@ export const WIDGET_MODULE_EXAMPLE_ID = "widget-module";
 /** fengdie DSL schema 示例, 粘贴后的迁移与表单预览以它演示. */
 export const FENGDIE_EXAMPLE_ID = "fengdie-demo";
 
-const modules = import.meta.glob<string>("../../../fixtures/*/source.jotl", {
+const modules = import.meta.glob<string>("../../../packages/_shared/fixtures/*/source.jotl", {
 	query: "?raw",
 	import: "default",
 	eager: true,

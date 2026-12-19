@@ -1,6 +1,6 @@
 // 格式化: 规范排版, 幂等, 保留注释, 编译结果不变.
 import { describe, expect, it } from "vitest";
-import { listFixtures, readFixture, sortByKey } from "../../../../test-utils/fixtures.js";
+import { listFixtures, readFixture, sortByKey } from "jotl-shared/fixtures";
 import { compile, format, parse } from "../../src/syntax/index.js";
 import { FILE, codes } from "./helpers.js";
 

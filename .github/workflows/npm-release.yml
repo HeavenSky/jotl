@@ -1,371 +1,187 @@
-# 发布 npm 包, 三种触发方式:
-# - 推送到 main 且改动了 packages/*/package.json 或本文件时, 等同手动运行 packages=all: npm 上还没有的版本全部发布, 已有的跳过,
-#   缺的 tag 与 GitHub Release 补建; 改版本号并推送 main 即发布, 不需要推 tag
-# - 推送 <包目录名>@<版本> 形式的 tag 时发布 packages/<包目录名>, 例: core@0.0.2, cli@0.0.2; 依赖的 @jotl/* 须已在 npm 上
-# - 手动运行(workflow_dispatch, 只限 main): packages 填 all 或包目录名列表(空格或逗号分隔), 按包间依赖自动排序,
-#   一次运行内构建, 冒烟安装(待发布的上游包用本次打出的 tarball)并依次发布, 发布成功的包补推 <包目录名>@<版本> tag
-# 推送 main 与手动运行在 npm 包处理完后, 经 workflow_dispatch 调度 vscode-release.yml, 由两个市场各自检查发布状态;
-# GITHUB_TOKEN 推的 tag 不会触发 workflow, workflow_dispatch 是例外, 所以用调度而不是推 tag
-# npm 登录走 Trusted Publishing(OIDC), 不需要 NPM_TOKEN; 各包需先登记本仓库与本文件, 批量登记见 docs/development.md
-# build 执行依赖代码但只有只读权限, publish 只拿 OIDC 且不执行依赖代码, tag 只有写仓库权限且不执行依赖代码
-# npm 上已有的版本会跳过, GitHub Release 从各包 CHANGELOG.md 抽取对应版本说明; 已有 Release 不覆盖
-name: Release npm package
-run-name: Release ${{ github.event_name == 'workflow_dispatch' && format('{0}{1}', inputs.packages, inputs.dry_run && ' (dry run)' || '') || github.ref_type == 'branch' && 'all (main)' || github.ref_name }}
+name: Release
 
 on:
     push:
-        branches: [main]
         tags: ["*@*"]
-        paths: ["packages/*/package.json", ".github/workflows/npm-release.yml"]
     workflow_dispatch:
         inputs:
-            packages:
-                description: "要发布的包: all, 或包目录名列表(例: core form), 顺序按依赖自动确定"
+            targets:
+                description: "包目录名、逗号分隔的目录列表、all (未打标签) 或一个已有标签"
                 required: true
-                default: all
             dry_run:
-                description: "只构建与冒烟安装, 不发布"
+                description: 仅预演, 不创建标签、不发布
                 type: boolean
-                default: false
+                default: true
 
 permissions:
     contents: read
 
 concurrency:
-    group: npm-release-${{ github.ref }}
-    cancel-in-progress: false
+    group: release-${{ github.repository }}
+    queue: max
 
 jobs:
     build:
+        if: github.event.deleted != true
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 90
         permissions:
-            actions: read # 查询 CI 结果
+            actions: read
             contents: read
         outputs:
-            count: ${{ steps.pkg.outputs.count }}
-            dist_tags: ${{ steps.pkg.outputs.dist_tags }}
+            mode: ${{ steps.ref.outputs.mode }}
+            sha: ${{ steps.ref.outputs.sha }}
+            plan: ${{ steps.plan.outputs.plan }}
+            reuse: ${{ steps.plan.outputs.reuse }}
+            npm: ${{ steps.plan.outputs.npm }}
+            extension: ${{ steps.plan.outputs.extension }}
+        steps:
+            - &checkout
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - &node
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+            - id: ref
+              run: node scripts/release/resolve.mjs
+              env:
+                  TARGETS: ${{ inputs.targets }}
+                  DRY_RUN: ${{ inputs.dry_run }}
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ steps.ref.outputs.sha }}
+                  path: source
+                  persist-credentials: false
+            - id: plan
+              run: node scripts/release/prepare.mjs
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  SHA: ${{ steps.ref.outputs.sha }}
+                  TARGET: ${{ steps.ref.outputs.target }}
+                  MODE: ${{ steps.ref.outputs.mode }}
+            - uses: pnpm/action-setup@v4
+              if: &build-needed steps.plan.outputs.reuse != 'true'
+              with:
+                  package_json_file: source/package.json
+            - run: pnpm install --frozen-lockfile
+              if: *build-needed
+              working-directory: source
+            - run: node scripts/release/build.mjs
+              if: *build-needed
+              env:
+                  PLAN: ${{ steps.plan.outputs.plan }}
+            - uses: actions/upload-artifact@v7
+              if: *build-needed
+              with:
+                  name: candidate
+                  path: bundle/
+                  if-no-files-found: error
+                  overwrite: true
+
+    stage:
+        needs: build
+        if: needs.build.outputs.mode == 'tag' || needs.build.outputs.mode == 'manual'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: write
+        steps:
+            - *checkout
+            - *node
+            - uses: actions/download-artifact@v8
+              if: needs.build.outputs.reuse != 'true'
+              with:
+                  name: candidate
+                  path: bundle
+            - run: node scripts/release/github.mjs
+              env:
+                  PLAN: ${{ needs.build.outputs.plan }}
+                  SHA: ${{ needs.build.outputs.sha }}
+                  GH_TOKEN: ${{ github.token }}
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: verified
+                  path: bundle/
+                  if-no-files-found: error
+                  overwrite: true
+
+    npm:
+        needs: [build, stage]
+        if: needs.build.outputs.npm == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            id-token: write
         steps:
             - uses: actions/checkout@v7
               with:
+                  sparse-checkout: scripts/release
                   persist-credentials: false
-
-            # 解析要发布的包, 按 @jotl/* 依赖拓扑排序; npm 上已有的版本跳过.
-            # 输出 release.tsv(每行: 目录 包名 版本 dist-tag, 按发布顺序), 一个都不用发时 count=0
-            - name: Resolve packages
-              id: pkg
-              env:
-                  EVENT: ${{ github.event_name }}
-                  TAG: ${{ github.ref_name }}
-                  REF: ${{ github.ref }}
-                  INPUT: ${{ inputs.packages }}
-              run: |
-                  if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
-                    selection=all
-                  elif [ "$EVENT" = workflow_dispatch ]; then
-                    if [ "$REF" != refs/heads/main ]; then
-                      echo "::error::手动发布只能在 main 上运行"
-                      exit 1
-                    fi
-                    selection="$INPUT"
-                  else
-                    dir="${TAG%@*}"
-                    version="${TAG##*@}"
-                    if [ ! -f "packages/$dir/package.json" ]; then
-                      echo "::error::packages/$dir 不存在"
-                      exit 1
-                    fi
-                    actual="$(node -p "require('./packages/$dir/package.json').version")"
-                    if [ "$actual" != "$version" ]; then
-                      echo "::error::tag 版本 $version 与 packages/$dir/package.json 的 $actual 不一致"
-                      exit 1
-                    fi
-                    selection="$dir"
-                  fi
-                  SELECTION="$selection" node <<'EOF' > "$RUNNER_TEMP/candidates.tsv"
-                  const fs = require("node:fs");
-                  const dirs = fs.readdirSync("packages").filter((d) => fs.existsSync(`packages/${d}/package.json`));
-                  const pkgs = new Map(dirs.map((d) => [d, JSON.parse(fs.readFileSync(`packages/${d}/package.json`, "utf8"))]));
-                  const publishable = dirs.filter((d) => pkgs.get(d).private !== true);
-                  const words = process.env.SELECTION.split(/[\s,]+/).filter(Boolean);
-                  const fail = (m) => { console.error(`::error::${m}`); process.exit(1); };
-                  if (words.length === 0) fail("packages 为空");
-                  const chosen = words.includes("all") ? publishable : words;
-                  for (const d of chosen) {
-                    if (!pkgs.has(d)) fail(`packages/${d} 不存在`);
-                    if (!publishable.includes(d)) fail(`packages/${d} 是 private 包, 不发布`);
-                  }
-                  // 按包间依赖排序: 被依赖的包在前; 同层按目录名排序, 结果稳定
-                  const byName = new Map(publishable.map((d) => [pkgs.get(d).name, d]));
-                  const deps = (d) => { const p = pkgs.get(d); return Object.keys({ ...p.dependencies, ...p.peerDependencies }).map((n) => byName.get(n)).filter(Boolean); };
-                  const order = [];
-                  const state = new Map();
-                  const visit = (d) => {
-                    if (state.get(d) === "done") return;
-                    if (state.get(d) === "visiting") fail(`包间依赖有环: ${d}`);
-                    state.set(d, "visiting");
-                    for (const x of deps(d).sort()) if (chosen.includes(x)) visit(x);
-                    state.set(d, "done");
-                    order.push(d);
-                  };
-                  for (const d of [...new Set(chosen)].sort()) visit(d);
-                  for (const d of order) console.log([d, pkgs.get(d).name, pkgs.get(d).version].join("\t"));
-                  EOF
-                  : > "$RUNNER_TEMP/release.tsv"
-                  while IFS=$'\t' read -r dir name version; do
-                    if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
-                      echo "$name@$version 已在 npm 上, 跳过发布"
-                      continue
-                    fi
-                    # 带预发布后缀(例: 0.0.2-beta.1)的版本发布到 next, 不覆盖 latest
-                    case "$version" in
-                      *-*) dist_tag=next ;;
-                      *) dist_tag=latest ;;
-                    esac
-                    printf '%s\t%s\t%s\t%s\n' "$dir" "$name" "$version" "$dist_tag" >> "$RUNNER_TEMP/release.tsv"
-                  done < "$RUNNER_TEMP/candidates.tsv"
-                  echo "发布顺序:"
-                  cat "$RUNNER_TEMP/release.tsv"
-                  echo "count=$(wc -l < "$RUNNER_TEMP/release.tsv" | tr -d ' ')" >> "$GITHUB_OUTPUT"
-
-            - name: Prepare release notes
-              run: |
-                  node <<'EOF'
-                  const fs = require("node:fs");
-                  const path = require("node:path");
-                  const temp = process.env.RUNNER_TEMP;
-                  fs.mkdirSync(path.join(temp, "notes"), { recursive: true });
-                  const candidates = fs.readFileSync(path.join(temp, "candidates.tsv"), "utf8").trim();
-                  for (const row of candidates ? candidates.split("\n") : []) {
-                    const [dir, name, version] = row.split("\t");
-                    const file = `packages/${dir}/CHANGELOG.md`;
-                    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
-                    const heading = (line) => line.match(/^##\s+\[([^\]]+)\]/)?.[1];
-                    const start = lines.findIndex((line) => heading(line) === version);
-                    if (start < 0) throw new Error(`${file} 缺少 ${version} 的发布说明`);
-                    let end = lines.findIndex((line, i) => i > start && heading(line));
-                    if (end < 0) end = lines.length;
-                    const base = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/blob/${process.env.GITHUB_SHA}/${file}`;
-                    const body = lines.slice(start + 1, end).join("\n").trim()
-                      .replace(/\]\((?![a-z][a-z\d+.-]*:|\/\/)([^)\s]+)\)/gi,
-                        (_, href) => `](${new URL(href, base).href})`);
-                    if (!body) throw new Error(`${file} 中 ${version} 的发布说明为空`);
-                    const notes = `[${name}@${version}](https://www.npmjs.com/package/${name}/v/${version})\n\n${body}\n`;
-                    fs.writeFileSync(path.join(temp, "notes", `${dir}.md`), notes);
-                  }
-                  EOF
-
-            # 不重复跑检查: 等待同一提交在 main 上的 CI 结束, 通过才发布
-            - name: Wait for CI
-              if: steps.pkg.outputs.count != '0'
-              env:
-                  GH_TOKEN: ${{ github.token }}
-              run: |
-                  started=$SECONDS
-                  while :; do
-                    state="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" \
-                      --jq '.workflow_runs[0] | if . == null then "missing" else "\(.status)/\(.conclusion // "")" end')"
-                    case "$state" in
-                      completed/success) echo "CI 已通过"; exit 0 ;;
-                      completed/*) echo "::error::CI 未通过($state), 不发布"; exit 1 ;;
-                      missing)
-                        if [ $((SECONDS - started)) -gt 300 ]; then
-                          echo "::error::提交 $GITHUB_SHA 没有 CI 运行记录, 先把它推送到 main"
-                          exit 1
-                        fi ;;
-                    esac
-                    echo "CI 状态: $state, 30 秒后重试"
-                    sleep 30
-                  done
-
-            # pnpm 版本取仓库根 package.json 的 packageManager; 必须在 setup-node 之前, cache: pnpm 需要 pnpm 已在 PATH 上.
-            - uses: pnpm/action-setup@v4
-              if: steps.pkg.outputs.count != '0'
-
-            - uses: actions/setup-node@v7
-              if: steps.pkg.outputs.count != '0'
-              with:
-                  node-version: 22
-                  cache: pnpm
-
-            # pnpm pack 把 workspace: 依赖换成各依赖包当前的版本; tarball 按发布顺序加序号前缀
-            - name: Build and pack
-              if: steps.pkg.outputs.count != '0'
-              run: |
-                  pnpm install --frozen-lockfile
-                  pnpm build
-                  mkdir -p "$RUNNER_TEMP/pack"
-                  i=0
-                  while IFS=$'\t' read -r dir name version dist_tag; do
-                    i=$((i + 1))
-                    out="$RUNNER_TEMP/pack-$dir"
-                    mkdir -p "$out"
-                    (cd "packages/$dir" && pnpm pack --pack-destination "$out")
-                    tgz="$(ls "$out"/*.tgz)"
-                    if tar -xzOf "$tgz" package/package.json | grep -q '"workspace:'; then
-                      echo "::error::$name 的包中仍有 workspace: 依赖"
-                      exit 1
-                    fi
-                    mv "$tgz" "$RUNNER_TEMP/pack/$(printf '%02d' "$i")-$(basename "$tgz")"
-                  done < "$RUNNER_TEMP/release.tsv"
-                  cp "$RUNNER_TEMP/release.tsv" "$RUNNER_TEMP/pack/release.tsv"
-                  ls -l "$RUNNER_TEMP/pack"
-
-            # 按多数用户的安装方式验证包能装能用: 在空目录用 npm 一次安装本次全部 tarball, 导入各入口, 带 bin 的再跑一次 --version.
-            # 本次一起发布的 @jotl/* 上游用本次的 tarball, 其余 @jotl/* 依赖从 npm 安装, 须已发布;
-            # peerDependencies 全部显式安装(含可选的, 例: @jotl/form 主入口要 react), 取声明范围内的最新版; 不执行依赖的安装脚本.
-            - name: Smoke test with npm install
-              if: steps.pkg.outputs.count != '0'
-              run: |
-                  dir="$RUNNER_TEMP/smoke"
-                  mkdir -p "$dir"
-                  cd "$dir"
-                  npm init -y >/dev/null
-                  npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/pack/*.tgz
-                  node -e '
-                    const fs = require("node:fs");
-                    const names = fs.readFileSync(process.argv[1], "utf8").trim().split("\n").map((l) => l.split("\t")[1]);
-                    const peers = {};
-                    for (const n of names) Object.assign(peers, require(`./node_modules/${n}/package.json`).peerDependencies ?? {});
-                    const specs = Object.entries(peers).filter(([n]) => !names.includes(n)).map(([n, r]) => `${n}@${r}`);
-                    if (specs.length) require("node:child_process").execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...specs], { stdio: "inherit" });
-                  ' "$RUNNER_TEMP/release.tsv"
-                  while IFS=$'\t' read -r _ name _ _; do
-                    NAME="$name" node --input-type=module -e 'await import(process.env.NAME); console.log(`导入成功: ${process.env.NAME}`)'
-                    for bin in $(node -p "Object.keys(require('./node_modules/$name/package.json').bin ?? {}).join(' ')"); do
-                      npm exec --no -- "$bin" --version
-                    done
-                  done < "$RUNNER_TEMP/release.tsv"
-
-            # 选中的全部包(含已在 npm 上而跳过的)与版本说明, 供 tag job 补建 tag 和 GitHub Release
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: plan
-                  path: |
-                      ${{ runner.temp }}/candidates.tsv
-                      ${{ runner.temp }}/release.tsv
-                      ${{ runner.temp }}/notes/
-                  if-no-files-found: error
-                  retention-days: 7
-
-            - uses: actions/upload-artifact@v7
-              if: steps.pkg.outputs.count != '0'
-              with:
-                  name: package
-                  path: ${{ runner.temp }}/pack/
-                  if-no-files-found: error
-                  retention-days: 7
-
-    publish:
-        needs: build
-        if: needs.build.outputs.count != '0' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
-        runs-on: ubuntu-latest
-        timeout-minutes: 30
-        permissions:
-            id-token: write # npm Trusted Publishing
-        steps:
-            - uses: actions/download-artifact@v8
-              with:
-                  name: package
-                  path: pack
-            # Trusted Publishing 需要 npm >= 11.5.1 与 Node >= 22.14.0
             - uses: actions/setup-node@v7
               with:
-                  node-version: 24.x
+                  node-version: 24
                   registry-url: https://registry.npmjs.org
                   package-manager-cache: false
-            # 钉死版本, 发布工具也由提交锁定; 升级时改这一处
-            - run: npm i -g npm@11.21.1
-            # 只发布 build 产出的 tarball, 不安装依赖也不执行任何脚本; 按序号(依赖顺序)逐个发布, 失败即停, 已发布的不回滚, 重跑时会跳过
-            # 必须带 ./: 写成 pack/x.tgz 会被 npm 当成 GitHub 简写 <用户>/<仓库> 去 git 拉取
-            # OIDC 换取 npm token 失败时 npm 只在 verbose 级别记录原因, 随后匿名上传得到 404; 开 verbose 以便排查
-            - name: Publish
+            - run: npm install -g npm@11.21.1 --ignore-scripts
+            - &verified
+              uses: actions/download-artifact@v8
+              with:
+                  name: verified
+                  path: bundle
+            - run: node scripts/release/publish.mjs
               env:
-                  NPM_CONFIG_LOGLEVEL: verbose
-              run: |
-                  i=0
-                  while IFS=$'\t' read -r dir name version dist_tag; do
-                    i=$((i + 1))
-                    tgz="$(ls ./pack/"$(printf '%02d' "$i")"-*.tgz)"
-                    echo "::group::发布 $name@$version ($dist_tag)"
-                    npm publish "./$tgz" --provenance --access public --tag "$dist_tag"
-                    echo "::endgroup::"
-                  done < pack/release.tsv
+                  CHANNEL: npm
+                  PLAN: ${{ needs.build.outputs.plan }}
 
-    # 为选中且该版本已在 npm 上的包补建 <包目录名>@<版本> tag 和 GitHub Release; tag 存在仍补建缺失的 Release.
-    # 部分包发布失败时也运行, 重跑时之前已发布(因而被跳过)的包同样会补上 tag; GITHUB_TOKEN 推的 tag 不会再触发本 workflow
-    # npm registry 在发布后要一段时间才能查到新版本: 本次发布的包轮询等待, 其余包只查一次
-    tag:
-        needs: [build, publish]
-        if: always() && !inputs.dry_run && needs.build.result == 'success'
+    markets:
+        needs: [build, stage]
+        if: needs.build.outputs.extension == 'true'
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                channel: [marketplace, open-vsx]
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  sparse-checkout: |
+                      scripts/release
+                      .github/marketplace
+                  persist-credentials: false
+            - *node
+            - run: npm ci --prefix .github/marketplace --ignore-scripts --no-audit
+            - *verified
+            - run: node scripts/release/publish.mjs
+              env:
+                  CHANNEL: ${{ matrix.channel }}
+                  PLAN: ${{ needs.build.outputs.plan }}
+                  VSCE_PAT: ${{ matrix.channel == 'marketplace' && secrets.VSCE_PAT || '' }}
+                  OVSX_PAT: ${{ matrix.channel == 'open-vsx' && secrets.OVSX_PAT || '' }}
+
+    finish:
+        needs: [build, stage, npm, markets]
+        if: >-
+            !cancelled() && needs.stage.result == 'success' &&
+            (needs.build.outputs.npm != 'true' || needs.npm.result == 'success') &&
+            (needs.build.outputs.extension != 'true' || needs.markets.result == 'success')
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
         permissions:
             contents: write
         steps:
             - uses: actions/checkout@v7
-            - uses: actions/download-artifact@v8
-              with:
-                  name: plan
-                  path: ${{ runner.temp }}/plan
-            - name: Create tags and GitHub Releases
-              env:
-                  PUBLISHED: ${{ needs.publish.result }}
-                  GH_TOKEN: ${{ github.token }}
-              run: |
-                  gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' > "$RUNNER_TEMP/existing-releases"
-                  : > "$RUNNER_TEMP/released"
-                  if [ "$PUBLISHED" = success ]; then cut -f2 "$RUNNER_TEMP/plan/release.tsv" > "$RUNNER_TEMP/released"; fi
-                  while IFS=$'\t' read -r dir name version; do
-                    tag="$dir@$version"
-                    tries=1
-                    if grep -qxF "$name" "$RUNNER_TEMP/released"; then tries=20; fi
-                    found=
-                    for i in $(seq "$tries"); do
-                      if [ "$(npm view "$name@$version" version --prefer-online 2>/dev/null)" = "$version" ]; then found=1; break; fi
-                      if [ "$i" -lt "$tries" ]; then sleep 15; fi
-                    done
-                    if [ -z "$found" ]; then
-                      echo "$name@$version 不在 npm 上, 不创建 tag 或 Release"
-                      continue
-                    fi
-                    if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-                      echo "tag $tag 已存在"
-                    else
-                      git tag "$tag" "$GITHUB_SHA"
-                      git push origin "refs/tags/$tag"
-                    fi
-                    if grep -qxF "$tag" "$RUNNER_TEMP/existing-releases"; then
-                      echo "Release $tag 已存在, 跳过"
-                      continue
-                    fi
-                    args=()
-                    case "$version" in *-*) args+=(--prerelease) ;; esac
-                    gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
-                      --title "$name@$version" --notes-file "$RUNNER_TEMP/plan/notes/$dir.md" "${args[@]}"
-                  done < "$RUNNER_TEMP/plan/candidates.tsv"
-
-    # 推送 main 与手动发布时, npm 包全部发布成功(或无需发布)后调度插件发布, 也补发上次失败或未配置的市场.
-    # 插件在构建时打包 workspace 源码, 不从 npm 加载, 放在 npm 包之后只为让一次发布的各产物同步上线
-    vscode:
-        needs: [build, publish]
-        if: always() && github.ref_type == 'branch' && !inputs.dry_run && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        permissions:
-            actions: write # 调度 vscode-release.yml
-            contents: read
-        steps:
-            - uses: actions/checkout@v7
               with:
                   persist-credentials: false
-                  sparse-checkout: packages/vscode/package.json
-                  sparse-checkout-cone-mode: false
-            - name: Dispatch extension release
+            - *node
+            - *verified
+            - run: node scripts/release/github.mjs
               env:
+                  FINALIZE: "true"
+                  PLAN: ${{ needs.build.outputs.plan }}
+                  SHA: ${{ needs.build.outputs.sha }}
                   GH_TOKEN: ${{ github.token }}
-                  REF_NAME: ${{ github.ref_name }}
-              run: |
-                  version="$(node -p "require('./packages/vscode/package.json').version")"
-                  timeout 60s gh workflow run vscode-release.yml --repo "$GITHUB_REPOSITORY" --ref "$REF_NAME" -f version="$version"
-                  echo "已调度 vscode-release.yml 发布插件 $version"

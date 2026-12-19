@@ -8,5 +8,5 @@
 		"rootDir": "../..",
 		"types": ["node"]
 	},
-	"include": ["test", "../../test-utils"]
+	"include": ["test", "../_shared/test"]
 }
