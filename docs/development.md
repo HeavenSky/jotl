@@ -64,7 +64,11 @@ Other directories:
 
 To have Actions create tags, dispatch [Release](../.github/workflows/npm-release.yml) from main. Set `targets` to one package directory, a list such as `core,convert` or `all` for untagged versions. The default is a dry run. Disable `dry_run` to create missing tags and publish in dependency order. It converts `workspace:~` into version ranges and tests the batch using the new archives together. For a single downstream release, upstream versions must already be on npm.
 
-Every package in the release must be covered by successful CI runs on main at the target commit. Run CI manually on that same commit for any missing packages. The workflow saves artifacts and version notes in GitHub Release drafts and makes them public after the channels succeed. Retry failed jobs or dispatch from main with one existing full tag. Retries use the tagged commit and reuse saved assets. Do not move tags.
+By default, every package in the release must be covered by successful CI runs on main at the target commit. Run CI manually on that same commit for any missing packages.
+
+Only if you accept the risk of releasing without passing CI, enable `skip_ci` (off by default) in a manual run from main. Set `targets` to one exact version, such as `core@1.2.3`. An existing tag selects its original commit. Otherwise the version must match the package manifest on main. Dry runs and artifact checks are unchanged.
+
+The workflow saves artifacts and version notes in GitHub Release drafts and makes them public after the channels succeed. Retry failed jobs or dispatch from main with one existing full tag. Retries use the tagged commit and reuse saved assets. Do not move tags.
 
 For npm Trusted Publishing, register `HeavenSky/jotl` and `npm-release.yml` for each package and allow direct publishing. Use `vscode@1.2.3` for stable or `vscode@1.2.3-pre` for preview. Keep the manifest version numeric and use each version for only one channel. Keep historical `vscode-v*` tags. Marketplace requires `VSCE_PAT`; configure `OVSX_PAT` to publish to Open VSX as well.
 

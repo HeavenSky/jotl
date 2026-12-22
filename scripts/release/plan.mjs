@@ -28,7 +28,7 @@ export async function ciCoverage(sha, runs, getJobs) {
 	return { covered, pending };
 }
 
-// 推送和补发都绑定已有标签. 只有 main 上按目录确认发布才能建新标签.
+// 已有标签始终绑定原提交, 手动跳过 CI 也不能移动标签.
 export function resolveTarget(env, lookupTag) {
 	const { GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_SHA: head } = env;
 	const pushed = event === "push";
@@ -40,8 +40,13 @@ export function resolveTarget(env, lookupTag) {
 	const publish = pushed || env.DRY_RUN === "false";
 	const fullTag =
 		/^[a-z0-9][\w.-]*@[\w.-]+$/i.test(target) || /^vscode-v\d+\.\d+\.\d+$/.test(target);
+	if (![undefined, "false", "true"].includes(env.SKIP_CI)) throw Error("无效的 skip_ci");
+	const skipCi = env.SKIP_CI === "true";
+	if (skipCi && (!manual || !fullTag || !target.includes("@")))
+		throw Error("skip_ci 仅限 main 手动指定一个目录名@版本");
 	if (fullTag) {
 		const sha = lookupTag(target);
+		if (skipCi && !sha) return { target, sha: head, mode: publish ? "manual" : "dry-run" };
 		if (!sha || (pushed && sha !== head)) throw Error("标签不存在或已移动");
 		return { target, sha, mode: publish ? "tag" : "dry-run" };
 	}
