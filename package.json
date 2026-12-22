@@ -8,7 +8,7 @@
 		"lint:check": "oxlint --deny-warnings",
 		"fmt": "oxfmt --write",
 		"fmt:check": "oxfmt --check",
-		"check:repo": "node scripts/check/workspaces.mjs && node --test scripts/release/*.test.mjs && pnpm run lint:check && pnpm run fmt:check",
+		"check:repo": "node scripts/check/workspaces.mjs && node --test scripts/check/*.test.mjs scripts/release/*.test.mjs && pnpm run lint:check && pnpm run fmt:check",
 		"check:packages": "pnpm -r --if-present run build && pnpm -r --if-present run typecheck && pnpm -r --workspace-concurrency=1 --if-present run test && pnpm -r --if-present run check",
 		"release:dry": "node scripts/release/dry.mjs"
 	},

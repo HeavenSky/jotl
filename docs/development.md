@@ -27,6 +27,8 @@ Run every command at the repository root.
     pnpm run check:packages
     ```
 
+Pushes to main and pull requests run repository checks and test projects with non-documentation changes under `packages/` or `apps/`. Changes to shared code in `packages/_shared` test all projects. For root configuration or lockfile changes, run [CI](../.github/workflows/ci.yml) manually. Set `target` to `all` or a single directory name such as `form` or `playground`.
+
 ## Commands
 
 - Build one package and its dependencies with `pnpm --filter '@jotl/core...' run build`, then test it with `pnpm --filter @jotl/core test`.
@@ -62,7 +64,7 @@ Other directories:
 
 To have Actions create tags, dispatch [Release](../.github/workflows/npm-release.yml) from main. Set `targets` to one package directory, a list such as `core,convert` or `all` for untagged versions. The default is a dry run. Disable `dry_run` to create missing tags and publish in dependency order. It converts `workspace:~` into version ranges and tests the batch using the new archives together. For a single downstream release, upstream versions must already be on npm.
 
-The workflow requires a successful main CI run for the target commit. It saves artifacts and version notes in GitHub Release drafts and makes them public after the channels succeed. Retry failed jobs or dispatch from main with one existing full tag. Retries use the tagged commit and reuse saved assets. Do not move tags.
+Every package in the release must be covered by successful CI runs on main at the target commit. Run CI manually on that same commit for any missing packages. The workflow saves artifacts and version notes in GitHub Release drafts and makes them public after the channels succeed. Retry failed jobs or dispatch from main with one existing full tag. Retries use the tagged commit and reuse saved assets. Do not move tags.
 
 For npm Trusted Publishing, register `HeavenSky/jotl` and `npm-release.yml` for each package and allow direct publishing. Use `vscode@1.2.3` for stable or `vscode@1.2.3-pre` for preview. Keep the manifest version numeric and use each version for only one channel. Keep historical `vscode-v*` tags. Marketplace requires `VSCE_PAT`; configure `OVSX_PAT` to publish to Open VSX as well.
 

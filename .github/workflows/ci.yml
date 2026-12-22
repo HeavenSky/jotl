@@ -1,19 +1,57 @@
 name: CI
+run-name: "CI ${{ inputs.target || github.ref_name }}"
 
 on:
+    workflow_dispatch:
+        inputs:
+            target:
+                description: "检查范围: all 或单个包目录名, 例如 core"
+                required: true
+                default: all
+                type: string
     push:
         branches: [main]
+        paths: &code
+            - "packages/**"
+            - "apps/**"
+            - "!**/docs/**"
+            - "!**/doc/**"
+            - "!**/*.md"
+            - "!**/*.mdx"
+            - "!**/*.rst"
+            - "!**/LICENSE"
+            - "!**/LICENSE.txt"
+            - "!**/MIT-LICENSE.txt"
     pull_request:
+        paths: *code
 
 permissions:
     contents: read
 
 concurrency:
-    group: ci-${{ github.event.pull_request.number || github.sha }}
+    group: ci-${{ github.event.pull_request.number || github.run_id }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+    discover:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            projects: ${{ steps.list.outputs.projects }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - id: list
+              env:
+                  TARGET: ${{ inputs.target }}
+              run: node scripts/check/ci-packages.mjs >> "$GITHUB_OUTPUT"
+
     check:
+        needs: discover
+        if: needs.discover.outputs.projects != '[]'
+        name: ${{ join(fromJSON(needs.discover.outputs.projects), ',') }}
         runs-on: ubuntu-latest
         timeout-minutes: 30
         steps:
@@ -26,8 +64,24 @@ jobs:
                   node-version: 22
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
-            - run: bash scripts/test/fetch-json-schema-test-suite.sh
             - run: pnpm run check:repo
-            - run: pnpm run check:packages
-            - run: pnpm --filter @jotl/form run test:compat
-            - run: node scripts/check/vscode-bundled.mjs
+            - if: contains(fromJSON(needs.discover.outputs.projects), 'packages/convert') || contains(fromJSON(needs.discover.outputs.projects), 'packages/data')
+              run: bash scripts/test/fetch-json-schema-test-suite.sh
+            - name: 构建所需依赖, 只检查选定项目
+              env:
+                  PROJECTS: ${{ join(fromJSON(needs.discover.outputs.projects), ' ') }}
+              shell: bash
+              run: |
+                  read -ra projects <<< "$PROJECTS"
+                  for dir in "${projects[@]}"; do
+                      build+=(--filter "{$dir}...")
+                      check+=(--filter "./$dir")
+                  done
+                  pnpm "${build[@]}" --if-present run build
+                  pnpm "${check[@]}" --if-present run typecheck
+                  pnpm "${check[@]}" --workspace-concurrency=1 --if-present run test
+                  pnpm "${check[@]}" --if-present run check
+            - if: contains(fromJSON(needs.discover.outputs.projects), 'packages/form')
+              run: pnpm --filter @jotl/form run test:compat
+            - if: contains(fromJSON(needs.discover.outputs.projects), 'packages/vscode')
+              run: node scripts/check/vscode-bundled.mjs

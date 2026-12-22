@@ -3,6 +3,31 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { links } from "./links.mjs";
 import { join } from "node:path";
 
+// ci.yml 的包任务以工作区路径命名. 只凭工作流成功会放行没跑过的包.
+export async function ciCoverage(sha, runs, getJobs) {
+	const covered = new Set();
+	let pending = false;
+	for (const run of runs) {
+		if (
+			run.head_sha !== sha ||
+			run.head_branch !== "main" ||
+			!["push", "workflow_dispatch"].includes(run.event)
+		)
+			continue;
+		if (run.status !== "completed") pending = true;
+		else if (run.conclusion === "success") {
+			for (const job of await getJobs(run)) {
+				if (job.conclusion !== "success") continue;
+				if (run.event === "push" && job.name === "check") covered.add("*");
+				for (const path of job.name.split(",")) {
+					if (path.startsWith("packages/")) covered.add(path.slice("packages/".length));
+				}
+			}
+		}
+	}
+	return { covered, pending };
+}
+
 // 推送和补发都绑定已有标签. 只有 main 上按目录确认发布才能建新标签.
 export function resolveTarget(env, lookupTag) {
 	const { GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_SHA: head } = env;

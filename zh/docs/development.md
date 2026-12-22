@@ -27,6 +27,8 @@
     pnpm run check:packages
     ```
 
+推送到 main 或提交 PR 时，只有 `packages/`、`apps/` 下的非文档改动触发仓库检查和对应项目测试。修改 `packages/_shared` 的共享代码会测试全部项目。只改根配置或锁文件时，请手动运行 [CI](../../.github/workflows/ci.yml)，把 `target` 设为 `all` 或单个目录名（例如 `form`、`playground`）。
+
 ## 命令
 
 - 只构建某个包和它的依赖：`pnpm --filter '@jotl/core...' run build`。随后用 `pnpm --filter @jotl/core test` 测试。
@@ -62,7 +64,7 @@
 
 不想自己打标签时，在 main 上手动运行 [Release](../../.github/workflows/npm-release.yml)。`targets` 填单个包目录、目录列表（如 `core,convert`）或 `all`（未打标签的版本）。默认只预演。取消 `dry_run` 后，工作流才会创建缺少的标签并按依赖顺序发布。`workspace:~` 会换成对应的版本范围，同批安装验证使用本次打出的归档。单独发布下游包时，上游版本必须已在 npm 可用。
 
-工作流确认目标提交的 main CI 通过，将产物和当前版本说明保存在 GitHub Release 草稿，渠道成功后公开。失败时重跑失败的任务，或在 main 手动运行并输入一个已有完整标签补发。补发按标签定位提交，复用已保存的附件。不要移动标签。
+目标提交在 main 上的成功 CI 必须覆盖每个待发布包。缺少的包可在同一提交上手动补跑。工作流将产物和当前版本说明保存在 GitHub Release 草稿，渠道成功后公开。失败时重跑失败的任务，或在 main 手动运行并输入一个已有完整标签补发。补发按标签定位提交，复用已保存的附件。不要移动标签。
 
 npm 通过 Trusted Publishing 发布。为每个包登记 `HeavenSky/jotl` 和 `npm-release.yml`，允许直接发布。插件使用 `vscode@1.2.3`（正式）或 `vscode@1.2.3-pre`（预览），清单版本只写数字，同一版本不可跨渠道。保留历史 `vscode-v*` 标签。Marketplace 需要 `VSCE_PAT`，配置 `OVSX_PAT` 后同时发布到 Open VSX。
 
